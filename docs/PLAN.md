@@ -425,7 +425,7 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 - [x] **F12 Class list and draw.** Section 9 and link CSV. *Tests: the vector, refusal after a start, earlier draws kept.*
 - [x] **F13 Results.** Overview, CSV, release, student feedback page. *Tests: formula-safe cells (`= + - @`, tab, CR), nothing visible before release.*
 - [x] **F14 Deletion.** Section 10, delete student, check and account, `/schools` page. *Tests in section 10.*
-- [ ] **F15 Landing, demo class, README, whole-flow test.** Demo: 6 students, 3 finished with generated tone files (WAV made by code), 1 typed, 1 waiting for another way, 1 not started; every label and page says Demo. Playwright with fake microphone in Chromium and Firefox: create check, enter, record 2 answers, mark by keyboard, release, see feedback, delete, audio gone.
+- [x] **F15 Landing, demo class, README, whole-flow test.** Demo: 6 students, 3 finished with generated tone files (WAV made by code), 1 typed, 1 waiting for another way, 1 not started; every label and page says Demo. Playwright with fake microphone in Chromium and Firefox: create check, enter, record 2 answers, mark by keyboard, release, see feedback, delete, audio gone.
 
 **Word check (from F1, part of `test`):** scan interface text in `src` for the words in section 11 and for "FERPA compliant", "GDPR compliant" and "certified". Allow only listed sentences.
 
@@ -441,6 +441,21 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 4. With `curl`: audio without a session, with another teacher's session, and after the deletion date.
 5. Run the purge and list `data/audio` before and after.
 6. Look at 320, 768 and 1280 px, and use the student flow and review desk with the keyboard only.
+
+### Changes from plan
+
+- The marking desk turns each recording into WAV in the browser before playing it. Files made by a browser carry no length and no index: Firefox could not jump in them, and a recording made in Firefox did not play at all with the first version.
+- Space pressed while a recording is still loading is remembered, and it starts when it is ready.
+- Up and down in the marking desk move between questions without starting the sound.
+- Login is a route handler, so that too many tries can be answered with status 429.
+- `/c` without a code is a page where a student types the code.
+- Students can skip the practice question. The microphone test cannot be skipped.
+- The class list is added after a check is opened, not while it is set up.
+- The record of a draw keeps the ids of students, not their names, so it holds no names after deletion. The order that goes into the draw is made from the names in lower case.
+- Shared feedback can be taken back. It also covers students who are marked later.
+- A student whose work has been deleted leaves the marking queue.
+- The demo class is a check with a class list, so no real student can enter it with a code.
+- The repository is public.
 
 ## 14. Open assumptions
 
