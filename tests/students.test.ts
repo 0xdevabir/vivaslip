@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
+import { questionList, showQuestion } from "@/lib/answers";
 import { deletionLog, participants, questions, submissions } from "@/db/schema";
 import { DAY, closeCheck } from "@/lib/checks";
 import { SAMPLE_TEXT } from "@/lib/questions/sample";
@@ -143,5 +144,15 @@ describe("stop and delete", () => {
     getDb().run(`update participants set status = 'submitted'`);
     expect(stopAndDelete(student, NOW)).toBe("too_late");
     expect(questionsOf(student.id)).toHaveLength(6);
+  });
+});
+
+describe("another way while a question is open", () => {
+  it("does not change the kind of answer under the student", async () => {
+    const { check } = await openTestCheck({ allowTypedForAll: true });
+    const student = readyStudent(check);
+    showQuestion({ check, participant: student }, questionList(student.id)[0]!.id, NOW);
+    expect(askForAnotherWay(getDb(), check, student, NOW)).toBe("open");
+    expect(freshStudent(student.id).answerMode).toBe("audio");
   });
 });

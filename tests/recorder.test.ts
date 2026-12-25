@@ -87,7 +87,7 @@ describe("recorder states", () => {
   it("returns to an open question after a microphone problem", () => {
     const lost = run({ type: "ask" }, { type: "granted" }, { type: "shown" }, { type: "problem", kind: "busy" });
     expect(lost).toEqual({ at: "problem", kind: "busy" });
-    expect([{ type: "ask" } as Event, { type: "granted", open: true } as Event].reduce(reduce, lost).at).toBe("thinking");
+    expect([{ type: "ask" } as Event, { type: "granted" } as Event, { type: "shown" } as Event].reduce(reduce, lost).at).toBe("thinking");
     expect(run({ type: "ask" }, { type: "problem", kind: "blocked" }, { type: "ask" }).at).toBe("asking");
   });
 });

@@ -77,7 +77,8 @@ export async function submitWorkAction(_previous: FormState, data: FormData): Pr
 export async function askAction(): Promise<FormState> {
   const student = await currentStudent();
   if (!student) return LOST;
-  askForAnotherWay(getDb(), student.check, student.participant);
+  if (askForAnotherWay(getDb(), student.check, student.participant) === "open")
+    return { error: "A question is still open. Its time runs out by itself. Then you can ask for another way, and your teacher can give you another question." };
   redirect("/s");
 }
 

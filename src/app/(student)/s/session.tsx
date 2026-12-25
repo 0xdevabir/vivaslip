@@ -5,9 +5,13 @@ import { LevelMeter } from "@/components/level-meter";
 import { Passage } from "@/components/passage";
 import { Timer } from "@/components/timer";
 import { START, reduce } from "@/lib/recorder/machine";
-import { askForMicrophone, isLive, record, whyNot, type Take } from "@/lib/recorder/mic";
+import type { ShownQuestion } from "@/lib/answers";
+import { askForMicrophone, isLive, keepAwake, record, whyNot, type Take } from "@/lib/recorder/mic";
 import { PROBLEMS, STILL_WAITING, problemFrom } from "@/lib/recorder/problems";
+import { call, callUntilAnswered, sha256 } from "@/lib/recorder/send";
+import { phaseOf } from "@/lib/timing";
 import { AskForAnotherWay } from "./parts";
+import { AllDone, Between, useLeaveWarning, useQuestions, type SessionProps } from "./questions";
 
 const TEST_MS = 10_000;
 const PRACTICE = {
@@ -21,11 +25,17 @@ const PRACTICE = {
   },
 };
 
+/** A moment on the clock that the timer reads. */
+const later = (ms: number) => performance.now() + ms;
+
 type Step = "test" | "practice" | "questions";
 
-export function Session() {
+export function Session({ items, thinkMs, answerMs }: SessionProps) {
+  const session = useQuestions(items);
+  // Someone who has already seen a question doesn't need the test again.
+  const [started] = useState(() => items.some((item) => item.status !== "pending"));
   const [state, send] = useReducer(reduce, START);
-  const [step, setStep] = useState<Step>("test");
+  const [step, setStep] = useState<Step>(started ? "questions" : "test");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [slow, setSlow] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -34,6 +44,8 @@ export function Session() {
   const [endsAt, setEndsAt] = useState(0);
   const recorder = useRef<ReturnType<typeof record> | null>(null);
   const live = useRef<MediaStream | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Leaving the page turns the microphone off.
   useEffect(() => () => live.current?.getTracks().forEach((track) => track.stop()), []);
@@ -41,6 +53,14 @@ export function Session() {
   useEffect(() => {
     if (state.at === "thinking") document.querySelector<HTMLElement>("[data-question]")?.focus();
   }, [state.at]);
+
+  const inQuestion = session.question !== null;
+  useLeaveWarning(inQuestion);
+  useEffect(() => {
+    if (!inQuestion) return;
+    const lock = keepAwake();
+    return () => void lock.then((release) => release());
+  }, [inQuestion]);
 
   const connect = async () => {
     const problem = whyNot();
@@ -54,6 +74,8 @@ export function Session() {
       setHeard(false);
       setSilent(false);
       send({ type: "granted" });
+      // After a microphone problem or a reload, go straight back: the time is running.
+      if (session.next && session.isOpen) await openQuestion(session.next.id);
     } catch (error) {
       send({ type: "problem", kind: problemFrom(error) });
     } finally {
@@ -69,17 +91,67 @@ export function Session() {
     else setPlayback(take.blob.size ? URL.createObjectURL(take.blob) : null);
   }, []);
 
-  const begin = (limitMs: number) => {
-    if (recorder.current) return;
+  /** A real answer: fix it on the server as soon as it ends. */
+  const answered = async (question: ShownQuestion, take: Take) => {
+    recorder.current = null;
+    send({ type: "taken", bytes: take.blob.size });
+    const { id } = question;
+    const input = take.blob.size
+      ? { kind: "audio", sha256: await sha256(take.blob), bytes: take.blob.size, mime: take.mime, durationMs: take.durationMs, reason: take.reason }
+      : { kind: "nothing" };
+    const reply = await callUntilAnswered<{ missed: boolean }>("POST", `/api/student/questions/${id}/commit`, input, () => setOffline(true));
+    setOffline(false);
+    if (!reply.ok) {
+      send({ type: "missed" });
+      return session.ended(id, "missed", reply.error);
+    }
+    if (reply.missed) {
+      send({ type: "missed" });
+      return session.ended(id, "missed", "Nothing was recorded for this question. Your teacher can give you another one.");
+    }
+    send({ type: "committed" });
+    session.ended(
+      id,
+      "committed",
+      take.reason === "mic_lost" ? "The microphone stopped. What you said until then has been kept." : "Your answer is recorded.",
+    );
+  };
+
+  const openQuestion = async (id: string) => {
     if (!isLive(live.current)) return send({ type: "problem", kind: "busy" });
+    setLoading(true);
+    const question = await session.show(id);
+    setLoading(false);
+    if (!question) return;
+    send({ type: "shown" });
+    const phase = phaseOf(question);
+    if (phase.at === "think") setEndsAt(later(phase.leftMs));
+    else if (phase.at === "answer") answer(question, phase.leftMs);
+    else await answered(question, { blob: new Blob(), mime: "audio/webm", durationMs: 0, reason: "time_up" });
+  };
+
+  const answer = (question: ShownQuestion, limitMs: number) => {
+    // The server only needs this to know the time is running. Without it, it counts from the end of thinking time.
+    if (begin(limitMs, (take) => void answered(question, take)) && question.startedAt === null)
+      call("POST", `/api/student/questions/${question.id}/record-start`).catch(() => {});
+  };
+
+  const begin = (limitMs: number, done: (take: Take) => void = taken): boolean => {
+    if (recorder.current) return false;
+    if (!isLive(live.current)) {
+      send({ type: "problem", kind: "busy" });
+      return false;
+    }
     setPlayback(null);
     try {
-      recorder.current = record(live.current, taken);
+      recorder.current = record(live.current, done);
     } catch (error) {
-      return send({ type: "problem", kind: problemFrom(error) });
+      send({ type: "problem", kind: problemFrom(error) });
+      return false;
     }
-    setEndsAt(performance.now() + limitMs);
+    setEndsAt(later(limitMs));
     send({ type: "begin" });
+    return true;
   };
 
   const finish = (reason: "finished" | "time_up") => {
@@ -94,6 +166,7 @@ export function Session() {
       <section className="sheet px-5 py-6 sm:px-8 sm:py-8" role="alert">
         <h2 className="text-2xl">The microphone isn&apos;t working yet</h2>
         <p className="mt-4">{PROBLEMS[state.kind]}</p>
+        {session.isOpen ? <p className="mt-3 font-semibold">Your question is still open and its time is running.</p> : null}
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <button type="button" className="btn" onClick={() => void connect()}>
             Try again
@@ -104,17 +177,22 @@ export function Session() {
     );
   }
 
+  if (!session.next) return <AllDone />;
+
   if (state.at === "idle" || state.at === "asking") {
     return (
       <section className="sheet px-5 py-6 sm:px-8 sm:py-8">
-        <h2 className="text-2xl">Your questions are ready</h2>
+        <h2 className="text-2xl">{!started ? "Your questions are ready" : session.isOpen ? "Your question is still open" : "Go on with your questions"}</h2>
         <p className="mt-4">
-          Start with your microphone. Find a quiet place. First you hear yourself back, then you try one practice question. Nothing from the test or the
-          practice is sent, and no time runs until you choose to see a real question.
+          {!started
+            ? "Start with your microphone. Find a quiet place. First you hear yourself back, then you try one practice question. Nothing from the test or the practice is sent, and no time runs until you choose to see a real question."
+            : session.isOpen
+              ? "Its time kept running while you were away. Turn your microphone on to go back to it."
+              : `Next is question ${session.number} of ${session.items.length}. Turn your microphone on first. No time runs until you choose to see the question.`}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <button type="button" className="btn" disabled={state.at === "asking"} onClick={() => void connect()}>
-            {state.at === "asking" ? "Waiting for your permission…" : "Test my microphone"}
+            {state.at === "asking" ? "Waiting for your permission…" : started ? "Turn on my microphone" : "Test my microphone"}
           </button>
           <AskForAnotherWay>I can&apos;t record</AskForAnotherWay>
         </div>
@@ -223,7 +301,7 @@ export function Session() {
             className={playback ? "btn btn-quiet" : "btn"}
             onClick={() => {
               setPlayback(null);
-              setEndsAt(performance.now() + PRACTICE.thinkMs);
+              setEndsAt(later(PRACTICE.thinkMs));
               send({ type: "shown" });
             }}
           >
@@ -239,10 +317,49 @@ export function Session() {
     );
   }
 
+  const { question } = session;
+  if (question) {
+    return (
+      <section className="sheet">
+        {state.at === "thinking" ? (
+          <Timer key={`think ${question.id}`} endsAt={endsAt} totalMs={question.thinkMs} label="Time to think" onEnd={() => answer(question, question.answerMs)} />
+        ) : state.at === "recording" ? (
+          <Timer key={`speak ${question.id}`} endsAt={endsAt} totalMs={question.answerMs} label="Recording" recording onEnd={() => finish("time_up")} />
+        ) : (
+          <p className="px-5 pt-5 font-semibold sm:px-8" role="status">
+            {offline ? "You're offline. Keep this page open. We keep trying to send your answer." : "Sending your answer…"}
+          </p>
+        )}
+        <div className="px-5 pb-7 pt-5 sm:px-8 sm:pb-9">
+          <Passage shown={question} />
+          <div className="mt-7">
+            {state.at === "thinking" ? (
+              <button type="button" className="btn" onClick={() => answer(question, question.answerMs)}>
+                Start answering now
+              </button>
+            ) : (
+              <button type="button" className="btn" disabled={state.at !== "recording"} onClick={() => finish("finished")}>
+                I&apos;m finished
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const { next } = session;
   return (
-    <section className="sheet px-5 py-6 sm:px-8 sm:py-8">
-      <h2 className="text-2xl">Your microphone works</h2>
-      <p className="mt-3">Come back with your private link when you are ready.</p>
-    </section>
+    <Between
+      number={session.number}
+      total={session.items.length}
+      note={session.note}
+      open={session.isOpen}
+      thinkMs={thinkMs}
+      answerMs={answerMs}
+      typed={false}
+      busy={loading}
+      onShow={() => void openQuestion(next.id)}
+    />
   );
 }

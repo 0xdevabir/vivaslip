@@ -9,8 +9,7 @@ export type State =
 
 export type Event =
   | { type: "ask" }
-  /** `open`: a question was already on the screen, so go back to it. */
-  | { type: "granted"; open?: boolean }
+  | { type: "granted" }
   | { type: "problem"; kind: Problem }
   | { type: "shown" }
   | { type: "begin" }
@@ -29,7 +28,7 @@ export function reduce(state: State, event: Event): State {
     case "ask":
       return state.at === "idle" || state.at === "problem" ? { at: "asking" } : state;
     case "granted":
-      return state.at === "asking" ? { at: event.open ? "thinking" : "ready" } : state;
+      return state.at === "asking" ? { at: "ready" } : state;
     case "problem":
       return state.at === "asking" || state.at === "ready" || state.at === "thinking" || state.at === "recording" || state.at === "idle"
         ? { at: "problem", kind: event.kind }

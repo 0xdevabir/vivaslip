@@ -195,6 +195,12 @@
   body:has([data-question]) :is(.around, .cover-line) {
     display: none;
   }
+  /* On a phone, that leaves room for the sentence and the question together. */
+  @media (width < 40rem) {
+    body:has([data-question]) .cover {
+      display: none;
+    }
+  }
 
   .sheet {
     background: var(--color-sheet);

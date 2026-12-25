@@ -1,3 +1,4 @@
+import { openQuestionOf } from "./answers";
 import { createHash } from "node:crypto";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -92,7 +93,9 @@ export function agree(check: Check, participant: Participant, now = Date.now()):
 }
 
 /** Where the teacher lets everyone type, there is nothing to ask: the student switches at once. */
-export function askForAnotherWay(db: Tx, check: Check, participant: Participant, now = Date.now()): "typed" | "asked" {
+export function askForAnotherWay(db: Tx, check: Check, participant: Participant, now = Date.now()): "typed" | "asked" | "open" {
+  // The kind of answer can't change under a question that is on the screen.
+  if (openQuestionOf(db, participant.id)) return "open";
   if (check.allowTypedForAll && participant.answerMode === "audio") {
     db.update(participants).set({ answerMode: "typed" }).where(eq(participants.id, participant.id)).run();
     return "typed";

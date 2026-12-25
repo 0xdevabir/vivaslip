@@ -4,19 +4,26 @@ import { LocalTime } from "@/components/local-time";
 import { Notice } from "@/components/notice";
 import { StudentPage } from "@/components/student-page";
 import { currentStudent } from "@/lib/access";
+import { questionList, settle } from "@/lib/answers";
 import { isOpen } from "@/lib/checks";
 import { studentLink } from "@/lib/student-links";
+import { timesFor } from "@/lib/timing";
 import { MAX_CHARACTERS, WORDS, noticeFacts } from "@/lib/students";
 import { agreeAction } from "../actions";
 import { PrivateLink, Sheet, StopAndDelete } from "./parts";
 import { Session } from "./session";
+import { TypedSession } from "./typed-session";
 import { WorkForm } from "./work-form";
 
 export const metadata: Metadata = { title: "Your page" };
 
 export default async function StudentHome({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
   const wrong = (await searchParams).link === "wrong";
-  const student = wrong ? null : await currentStudent();
+  let student = wrong ? null : await currentStudent();
+  if (student) {
+    settle({ participantId: student.participant.id });
+    student = await currentStudent();
+  }
   if (!student) {
     return (
       <StudentPage title={wrong ? "This link doesn't work" : "Open your private link"}>
@@ -111,7 +118,41 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
             <StopAndDelete label={participant.label} />
           </>
         );
-      default:
+      case "submitted": {
+        const items = questionList(participant.id);
+        const count = items.filter((item) => item.status === "committed" || item.status === "saved").length;
+        const what = `${count} ${count === 1 ? "answer" : "answers"}`;
+        return (
+          <>
+            <Sheet title={count ? "You are finished" : "This check has ended"}>
+              <p>
+                {count === items.length
+                  ? `${teacherName} has your ${what} and will listen to them.`
+                  : `${teacherName} has ${what} to your ${items.length} questions. Ask your teacher about the others. They can give you another question.`}
+              </p>
+              <p>If your teacher shares feedback, you will find it on this page. Keep your private link until then.</p>
+            </Sheet>
+            {link}
+          </>
+        );
+      }
+      default: {
+        const items = questionList(participant.id);
+        if (participant.answerMode === "in_person")
+          return (
+            <Sheet title="You will talk with your teacher">
+              <p>{teacherName} will ask you the questions in person. There is nothing to record or send here.</p>
+            </Sheet>
+          );
+        if (!open && !items.some((item) => item.status === "shown" || item.status === "recording"))
+          return (
+            <Sheet title="This check has closed">
+              <p>No new question can be shown. Ask {teacherName} if you still want to answer.</p>
+            </Sheet>
+          );
+        const times = timesFor(check, participant.timeFactor);
+        const typed = participant.answerMode === "typed";
+        const props = { items, thinkMs: times.thinkMs, answerMs: typed ? times.typedMs : times.answerMs };
         return (
           <>
             {asked ? (
@@ -120,13 +161,14 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                 something. You can still record your answers if you like.
               </p>
             ) : null}
-            <Session />
+            {typed ? <TypedSession {...props} /> : <Session {...props} />}
             <div className="around">
               {link}
               <StopAndDelete label={participant.label} />
             </div>
           </>
         );
+      }
     }
   };
 
