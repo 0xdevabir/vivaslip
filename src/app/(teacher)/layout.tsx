@@ -10,7 +10,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
       <header className="cover print:hidden">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 px-5 py-2">
           <Wordmark href="/checks" light />
-          <nav aria-label="Main" className="flex items-center gap-1">
+          <nav aria-label="Main" className="-ml-2.5 flex items-center gap-1 sm:ml-0">
             <Link href="/checks" className="inline-flex min-h-11 items-center px-2.5 text-sheet no-underline hover:underline">
               Checks
             </Link>

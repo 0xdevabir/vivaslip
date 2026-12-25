@@ -1,0 +1,98 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CopyButton } from "@/components/copy-button";
+import { Cover } from "@/components/cover";
+import { ActionForm, FormMessage, Submit, Tick } from "@/components/form";
+import { LocalTime } from "@/components/local-time";
+import { ownCheck } from "@/lib/access";
+import { DAY, checkState, hasPreview } from "@/lib/checks";
+import { appUrl } from "@/lib/env";
+import { closeCheckAction, openCheckAction } from "../actions";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return { title: (await ownCheck((await params).id)).check.title };
+}
+
+const STATE = { draft: "Draft, not open yet", open: "Open", closed: "Closed" } as const;
+
+export default async function CheckPage({ params }: { params: Promise<{ id: string }> }) {
+  const { check } = await ownCheck((await params).id);
+  const state = checkState(check);
+  const link = `${appUrl()}/c/${check.code}`;
+
+  return (
+    <>
+      <Cover
+        title={check.title}
+        demo={check.isDemo}
+        lines={[
+          { name: "Status", value: STATE[state] },
+          { name: "Questions", value: `${check.questionCount}, with ${check.thinkSeconds} s to think and ${check.answerSeconds} s to answer` },
+          { name: state === "closed" ? "Closed" : "Closes", value: <LocalTime ms={check.closesAt} time /> },
+          { name: "Deletes work", value: <LocalTime ms={check.closesAt + check.retentionDays * DAY} /> },
+        ]}
+        aside={
+          state === "draft" || check.entry === "list" ? null : (
+            <div>
+              <p>Code for your students</p>
+              <p className="tnum mt-1 text-5xl font-bold tracking-[0.08em] sm:text-6xl">
+                {check.code.slice(0, 4)} {check.code.slice(4)}
+              </p>
+              <p className="mt-3 break-all">{link}</p>
+              <div className="mt-4">
+                <CopyButton text={link} className="btn btn-quiet border-sheet!">
+                  Copy the link
+                </CopyButton>
+              </div>
+            </div>
+          )
+        }
+      />
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/checks/${check.id}/edit`} className="btn btn-quiet">
+            {state === "draft" ? "Settings and questions" : "Settings and close date"}
+          </Link>
+          {state === "open" ? (
+            <ActionForm
+              action={closeCheckAction.bind(null, check.id)}
+              confirm="Close this check now? Students can finish a question they have opened, but not open another. You can open it again in Settings."
+            >
+              <Submit busy="Closing…" className="btn btn-quiet">
+                Close now
+              </Submit>
+            </ActionForm>
+          ) : null}
+        </div>
+
+        {state === "draft" ? (
+          <section className="sheet mt-8 max-w-3xl p-6 sm:p-8" aria-labelledby="open-title">
+            <h2 id="open-title" className="text-xl">
+              Open the check
+            </h2>
+            {hasPreview(check) ? (
+              <ActionForm action={openCheckAction.bind(null, check.id)} className="mt-4 space-y-3">
+                <Tick name="permission">I have checked that my school lets me record students with this tool.</Tick>
+                <Tick name="age">
+                  No student in this check is under 13, and I have followed my school&apos;s rules for any student under 18.
+                </Tick>
+                <FormMessage />
+                <Submit busy="Opening…">Open for students</Submit>
+                <p className="text-[0.9375rem] text-soft">
+                  The time you confirm this is saved. Your school may want to see <Link href="/schools">the facts about data</Link>.
+                </p>
+              </ActionForm>
+            ) : (
+              <>
+                <p className="mt-3">First look at the questions your settings make from a sample text.</p>
+                <Link href={`/checks/${check.id}/edit?step=questions`} className="btn mt-5">
+                  Look at the questions
+                </Link>
+              </>
+            )}
+          </section>
+        ) : null}
+      </main>
+    </>
+  );
+}
