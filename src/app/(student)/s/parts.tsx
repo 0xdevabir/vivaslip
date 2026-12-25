@@ -1,6 +1,7 @@
 import { CopyButton } from "@/components/copy-button";
 import { ActionForm, FormMessage, Submit } from "@/components/form";
 import { askAction, stopAction } from "../actions";
+import type { Feedback } from "@/lib/results";
 
 export function Sheet({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -52,5 +53,22 @@ export function StopAndDelete({ label }: { label: string }) {
       </p>
       <FormMessage />
     </ActionForm>
+  );
+}
+
+export function FeedbackSheet({ feedback, teacher }: { feedback: Feedback; teacher: string }) {
+  return (
+    <Sheet title={`Feedback from ${teacher}`}>
+      {feedback.comment ? <p className="whitespace-pre-wrap text-lg [overflow-wrap:anywhere]">{feedback.comment}</p> : null}
+      <ol className="divide-y divide-rule border-y border-rule">
+        {feedback.items.map((item, i) => (
+          <li key={i} className="py-4 [overflow-wrap:anywhere]">
+            <p className={item.text ? "" : "text-soft"}>{item.text || `Question ${i + 1}. The wording is deleted.`}</p>
+            <p className="mt-1.5 font-semibold">{item.score === null ? "No mark" : `${item.score} of 4: ${item.name}`}</p>
+          </li>
+        ))}
+      </ol>
+      <p>If something here seems wrong to you, talk to {teacher}.</p>
+    </Sheet>
   );
 }

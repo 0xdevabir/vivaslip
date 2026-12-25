@@ -265,7 +265,7 @@ export function StudentView(props: Props) {
           Talk in person with this student
         </label>
         <label className="mt-2 block" htmlFor="comment">
-          Comment, only for you
+          Comment, for the student if you share feedback
         </label>
         <textarea
           id="comment"

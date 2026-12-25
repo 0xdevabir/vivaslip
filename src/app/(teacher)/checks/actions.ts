@@ -16,6 +16,7 @@ import {
   updateOpened,
 } from "@/lib/checks";
 import { fieldErrors, type FormState } from "@/lib/form";
+import { shareFeedback } from "@/lib/results";
 
 function readForm(data: FormData) {
   const text = (name: string) => String(data.get(name) ?? "");
@@ -97,6 +98,13 @@ export async function closeCheckAction(checkId: string): Promise<FormState> {
 export async function approveAllAction(checkId: string): Promise<FormState> {
   const { check } = await ownCheck(checkId);
   approve(check);
+  revalidatePath(`/checks/${check.id}`, "layout");
+  return {};
+}
+
+export async function shareAction(checkId: string, share: boolean): Promise<FormState> {
+  const { check } = await ownCheck(checkId);
+  shareFeedback(check, share === true);
   revalidatePath(`/checks/${check.id}`, "layout");
   return {};
 }

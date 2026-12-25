@@ -7,12 +7,13 @@ import { currentStudent } from "@/lib/access";
 import { questionList, settle } from "@/lib/answers";
 import { isOpen } from "@/lib/checks";
 import { drawOutcome } from "@/lib/class-list";
+import { feedbackFor } from "@/lib/results";
 import { studentLink } from "@/lib/student-links";
 import { timesFor } from "@/lib/timing";
 import { MAX_CHARACTERS, WORDS, noticeFacts } from "@/lib/students";
 import { isAsking } from "@/lib/words";
 import { agreeAction } from "../actions";
-import { AskForAnotherWay, PrivateLink, Sheet, StopAndDelete } from "./parts";
+import { AskForAnotherWay, FeedbackSheet, PrivateLink, Sheet, StopAndDelete } from "./parts";
 import { Session } from "./session";
 import { TypedSession } from "./typed-session";
 import { ClearDevice, Uploads } from "./uploads";
@@ -141,6 +142,15 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
           </>
         );
       case "submitted": {
+        const feedback = feedbackFor(check, participant);
+        if (feedback)
+          return (
+            <>
+              <Uploads participantId={participant.id} items={questionList(participant.id)} />
+              <FeedbackSheet feedback={feedback} teacher={teacherName} />
+              {link}
+            </>
+          );
         if (participant.answerMode === "in_person")
           return (
             <>

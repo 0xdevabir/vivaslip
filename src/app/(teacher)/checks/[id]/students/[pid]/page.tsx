@@ -190,7 +190,7 @@ export default async function StudentDetailPage({ params }: Props) {
 
         {asking ? null : ways}
 
-        {["stopped", "not_invited"].includes(participant.status) || participant.contentDeletedAt !== null ? null : (
+        {["stopped", "not_invited"].includes(participant.status) ? null : (
           <section className="mt-10 border-t border-rule pt-6" aria-labelledby="link-title">
             <h2 id="link-title" className="text-xl">
               Private link

@@ -8,9 +8,11 @@ import { ownCheck } from "@/lib/access";
 import { settle } from "@/lib/answers";
 import { DAY, checkState, hasPreview } from "@/lib/checks";
 import { appUrl } from "@/lib/env";
-import { markedStudents, reviewCounts, reviewQueue } from "@/lib/review";
+import { overview } from "@/lib/results";
+import { markedStudents, reviewQueue } from "@/lib/review";
 import { listStudents } from "@/lib/students";
 import { closeCheckAction, openCheckAction } from "../actions";
+import { Results } from "./results";
 import { StudentList } from "./student-list";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -24,8 +26,9 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
   const state = checkState(check);
   if (state !== "draft") settle({ checkId: check.id });
   const waiting = reviewQueue(check.id).length;
-  const { finished, marked } = reviewCounts(check.id);
   const students = listStudents(check.id);
+  const marked = markedStudents(check.id);
+  const facts = overview(check, students, marked);
   const list = check.entry === "list" && state !== "draft";
   const link = `${appUrl()}/c/${check.code}`;
 
@@ -84,11 +87,11 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
           ) : null}
         </div>
 
-        {state === "draft" ? null : (
+        {state === "draft" ? null : facts.invited ? (
+          <Results check={check} facts={facts} coming={facts.finished - facts.marked - waiting} />
+        ) : (
           <p className="mt-5">
-            {finished
-              ? `${finished} ${finished === 1 ? "student has" : "students have"} finished. You have marked ${marked}.`
-              : "Nobody has finished yet. When a student does, you can mark them from here."}
+            {list ? "No students take part yet." : "No students yet. Show them the code above, or send them the link."}
           </p>
         )}
 
@@ -120,7 +123,7 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
             )}
           </section>
         ) : null}
-        <StudentList check={check} students={students} marked={markedStudents(check.id)} />
+        <StudentList check={check} students={students} marked={marked} />
       </main>
     </>
   );
