@@ -95,6 +95,25 @@ for (const [width, height] of [[1280, 800], [768, 1024], [390, 844]] as const)
     }
   });
 
+test("the text beside the marks always starts on a whole line", async ({ browser }) => {
+  const teacher = await newTeacher(browser);
+  await teacher.setViewportSize({ width: 1280, height: 720 });
+  await teacher.getByRole("button", { name: "Load a demo class" }).click();
+  await teacher.getByRole("link", { name: /^Mark/ }).click();
+  const box = teacher.getByRole("group", { name: "Full text" });
+  let scrolled = 0;
+  for (const i of [1, 2, 3]) {
+    if (i > 1) await teacher.keyboard.press("3");
+    await expect(teacher.getByText(`Question ${i}`, { exact: true })).toBeVisible();
+    await expect(box.locator("mark")).toBeInViewport();
+    const place = await box.evaluate((element) => ({ top: element.scrollTop, line: parseFloat(getComputedStyle(element).lineHeight) }));
+    const cut = place.top % place.line;
+    expect(Math.min(cut, place.line - cut)).toBeLessThan(1);
+    scrolled = Math.max(scrolled, place.top);
+  }
+  expect(scrolled).toBeGreaterThan(0);
+});
+
 test("a demo student sees the word Demo with every question on a phone", async ({ browser }) => {
   const student = await demoStudent(browser, { width: 375, height: 780 });
   await expect(student.getByRole("heading", { name: /^Demo: / })).toBeVisible();

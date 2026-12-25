@@ -328,10 +328,12 @@ function Work({ text, start, end }: { text: string; start: number | null; end: n
     const box = sheet.current;
     if (!box) return;
     const top = mark.current ? mark.current.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop : 0;
-    box.scrollTo({ top: Math.max(0, top - box.clientHeight / 3) });
+    // A whole number of lines, as in the sample text on the first page, so that no line is cut in half at the top.
+    const line = parseFloat(getComputedStyle(box).lineHeight);
+    box.scrollTop = Math.floor(Math.max(0, Math.min(top - box.clientHeight / 3, box.scrollHeight - box.clientHeight)) / line) * line;
   }, [start, end]);
   return (
-    <div ref={sheet} tabIndex={0} role="group" aria-label="Full text" className="ruled writing relative px-5 py-8 lg:h-full lg:overflow-y-auto lg:px-10">
+    <div ref={sheet} tabIndex={0} role="group" aria-label="Full text" className="ruled writing relative px-5 py-8 [overflow-anchor:none] lg:h-full lg:overflow-y-auto lg:px-10">
       {start === null || end === null ? (
         text
       ) : (
