@@ -20,7 +20,7 @@ export default async function ReviewPage({ params, searchParams }: Props) {
   return (
     <Desk
       key={one?.id ?? "queue"}
-      check={{ id: check.id, title: check.title }}
+      check={{ id: check.id, title: check.title, demo: check.isDemo }}
       start={one ? [{ id: one.id, label: one.label }] : reviewQueue(check.id)}
       single={Boolean(one)}
       finished={finished}

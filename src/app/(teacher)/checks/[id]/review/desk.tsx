@@ -8,7 +8,7 @@ import { KEY_HELP } from "@/lib/review-keys";
 import { StudentView } from "./student-view";
 
 type Props = {
-  check: { id: string; title: string };
+  check: { id: string; title: string; demo: boolean };
   start: { id: string; label: string }[];
   /** One student, opened from the list, and not the queue. */
   single: boolean;
@@ -90,8 +90,10 @@ export function Desk({ check, start, single, finished, marked, rubric, rate: sav
           <div className="min-w-0 flex-1 basis-56">
             <p className="text-[0.9375rem]">
               <Link href={back} className="inline-flex min-h-8 items-center [overflow-wrap:anywhere] pointer-coarse:min-h-11">
+                {check.demo ? "Demo: " : ""}
                 {check.title}
               </Link>
+              {check.demo ? <span className="text-soft"> The recordings are tones, not voices.</span> : null}
             </p>
             <h1 className="text-2xl [overflow-wrap:anywhere]" id="student">
               {current ? current.label : "Review desk"}

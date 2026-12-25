@@ -69,9 +69,8 @@ export default async function StudentDetailPage({ params }: Props) {
     <>
       <Cover
         title={participant.label}
-        demo={check.isDemo}
         lines={[
-          { name: "Check", value: <Link href={`/checks/${check.id}`}>{check.title}</Link> },
+          { name: "Check", value: <Link href={`/checks/${check.id}`}>{check.isDemo ? "Demo: " : ""}{check.title}</Link> },
           { name: "Status", value: statusWords(participant, marked) },
           ...(theirWay && !inPerson ? [{ name: "Answers", value: theirWay }] : []),
           ...(participant.deleteContentAt === null || participant.contentDeletedAt !== null

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionForm, FormMessage, Submit } from "@/components/form";
 import { LocalTime } from "@/components/local-time";
 import { requireTeacher } from "@/lib/access";
 import { checkState, listChecks } from "@/lib/checks";
+import { loadDemoAction } from "./actions";
 
 export const metadata: Metadata = { title: "Checks" };
 
@@ -49,6 +51,18 @@ export default async function ChecksPage() {
           <Link href="/checks/new" className="btn mt-6">
             Create a check
           </Link>
+          <div className="mt-8 border-t border-rule pt-6">
+            <h3 className="text-lg">Or look around first</h3>
+            <p className="mt-2">
+              The demo class has six made-up students. Four have finished and wait to be marked. Their recordings are tones, not voices.
+            </p>
+            <ActionForm action={loadDemoAction} className="mt-4 space-y-3">
+              <Submit busy="Loading…" className="btn btn-quiet">
+                Load a demo class
+              </Submit>
+              <FormMessage />
+            </ActionForm>
+          </div>
         </div>
       )}
     </main>

@@ -63,13 +63,19 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
         }
       />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
+        {check.isDemo ? (
+          <p className="notice mb-6 max-w-3xl">
+            <strong>This is a demo.</strong> The students and their texts are made up, and the recordings are tones, not voices. To see the
+            student&apos;s side, open Noor (demo), copy the private link and open it in a private window.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           {waiting ? (
             <Link href={`/checks/${check.id}/review`} className="btn">
               Mark {waiting} {waiting === 1 ? "student" : "students"}
             </Link>
           ) : null}
-          {list ? (
+          {list && !check.isDemo ? (
             <Link href={`/checks/${check.id}/list`} className={students.length ? "btn btn-quiet" : "btn"}>
               {students.length ? "Class list and links" : "Add your class list"}
             </Link>

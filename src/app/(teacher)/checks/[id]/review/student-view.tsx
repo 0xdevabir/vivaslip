@@ -105,7 +105,8 @@ export function StudentView(props: Props) {
   const act = (action: DeskAction) => {
     switch (action) {
       case "play":
-        return player.toggle();
+        // Pressed before the recording has loaded: it starts as soon as it is here.
+        return url ? player.toggle() : setPlay(true);
       case "back":
         return player.move(-5);
       case "forward":

@@ -32,6 +32,14 @@ export function strayFiles(known: ReadonlySet<string | null>, before: number): s
   );
 }
 
+/** For sound that the program itself makes. Recordings from students go through `storeAudio`. */
+export function writeAudio(bytes: Uint8Array): string {
+  fs.mkdirSync(audioDir(), { recursive: true, mode: 0o700 });
+  const fileName = `${newId()}.bin`;
+  fs.writeFileSync(audioPath(fileName), bytes, { flag: "wx", mode: 0o600 });
+  return fileName;
+}
+
 export type StoreError = "too_big" | "mismatch" | "wrong_type" | "cut_off";
 
 const looksLike = (mime: FileType, head: Buffer): boolean =>

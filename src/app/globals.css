@@ -122,6 +122,7 @@
     border: 0;
     background: none;
     color: var(--color-book);
+    text-align: left;
     text-decoration: underline;
     text-underline-offset: 0.18em;
   }

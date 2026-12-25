@@ -36,6 +36,7 @@ export type AddResult = { added: number; problems: LineProblem[] } | { error: st
 
 export function addToList(check: Check, text: string, now = Date.now()): AddResult {
   if (check.entry !== "list" || check.status === "draft") return { error: "Open the check first, then add your class list." };
+  if (check.isDemo) return { error: "The demo class has made-up students only. Create a check for your own class." };
   if (text.length > 60_000) return { error: "This is too much text for a class list." };
   return getDb().transaction((tx): AddResult => {
     const known = tx.select({ key: participants.labelKey }).from(participants).where(eq(participants.checkId, check.id)).all();
