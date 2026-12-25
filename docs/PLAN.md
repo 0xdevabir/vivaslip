@@ -413,7 +413,7 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 
 - [x] **F1 Base.** Next app on port 3104, tokens and fonts, database with first migration, headers, `/api/health`, `.env.example`, scripts. *Done when a clean clone runs with `pnpm install && pnpm dev`.*
 - [x] **F2 Question generator.** Section 4 as a pure library. *Done when every case in 4.7 passes.*
-- [ ] **F3 Teacher accounts.** Sign up, log in, log out, settings, password change, `reset-password` script, access helpers. *Tests: hashing, session end, login limit, 404 across teachers.*
+- [x] **F3 Teacher accounts.** Sign up, log in, log out, settings, password change, `reset-password` script, access helpers. *Tests: hashing, session end, login limit, 404 across teachers.*
 - [ ] **F4 Create a check.** Settings, marking estimate, templates, live preview, permission statements, open and close, link and code. *Tests: template checks, cannot open without preview and statements, estimate 165 s for defaults.*
 - [ ] **F5 Student entry.** Notice, label, paste or `.docx`/`.txt` in the browser, saved text, questions made in the same transaction, private link, stop and delete. *Tests: nothing saved without agreement, word limits, double label, token check, closed check.*
 - [ ] **F6 Microphone test and recorder.** Sections 6.1-6.3 with a practice question; nothing uploaded. *Tests: format choice for faked Chrome, Firefox, old Safari and none; each error message; the reducer.*
