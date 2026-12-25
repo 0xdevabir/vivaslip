@@ -1,4 +1,5 @@
 import type { ReviewPayload } from "./review-types";
+import { asWav } from "./wav";
 
 /** The parts of the review desk that are not React: saving, loading ahead and playing. */
 class Store<T> {
@@ -63,7 +64,7 @@ export const sendPut: Send = async (path, body) => {
 };
 
 /** loading, a blob address, or why there is no sound. */
-export type Sound = { state: "loading" } | { state: "ready"; url: string } | { state: "failed" | "unplayable" };
+export type Sound = { state: "loading" } | { state: "ready"; url: string; seconds: number | null } | { state: "failed" | "unplayable" };
 export type Loaded = { student: ReviewPayload | null; error: string | null; sounds: Record<string, Sound> };
 
 /** Holds the open student and the next one, sound included, and lets go of everyone else. */
@@ -123,9 +124,11 @@ async function fetchSound(answerId: string): Promise<Sound> {
   try {
     const response = await fetch(`/api/audio/${answerId}`, { cache: "no-store" });
     if (!response.ok) return { state: "failed" };
-    const blob = await response.blob();
-    if (!new Audio().canPlayType(blob.type)) return { state: "unplayable" };
-    return { state: "ready", url: URL.createObjectURL(blob) };
+    const recording = await response.blob();
+    const wav = await asWav(recording).catch(() => null);
+    if (wav) return { state: "ready", url: URL.createObjectURL(wav.blob), seconds: wav.seconds };
+    if (!new Audio().canPlayType(recording.type)) return { state: "unplayable" };
+    return { state: "ready", url: URL.createObjectURL(recording), seconds: null };
   } catch {
     return { state: "failed" };
   }
@@ -137,9 +140,6 @@ export type Playing = { url: string | null; on: boolean; seconds: number; blocke
 export class Player extends Store<Playing> {
   private audio: HTMLAudioElement | null = null;
   private rate = 1;
-  /** Recordings made in the browser carry no length. Jumping far ahead once makes the browser find it, and seeking work. */
-  private measuring = false;
-  private startWhenMeasured = false;
   constructor() {
     super({ url: null, on: false, seconds: 0, blocked: false });
   }
@@ -150,16 +150,14 @@ export class Player extends Store<Playing> {
       return;
     }
     audio.pause();
-    this.measuring = false;
-    this.startWhenMeasured = play;
     this.set({ url, on: false, seconds: 0, blocked: false });
     if (!url) return audio.removeAttribute("src");
     audio.src = url;
     audio.playbackRate = audio.defaultPlaybackRate = this.rate;
+    if (play) this.play();
   }
   play(): void {
     if (!this.snapshot().url) return;
-    if (this.measuring || this.element().readyState === 0) return void (this.startWhenMeasured = true);
     this.element()
       .play()
       .catch((error: Error) => error.name === "NotAllowedError" && this.set({ ...this.snapshot(), blocked: true }));
@@ -170,7 +168,7 @@ export class Player extends Store<Playing> {
   }
   pause = () => this.audio?.pause();
   seek(seconds: number): void {
-    if (!this.snapshot().url || this.measuring) return;
+    if (!this.snapshot().url) return;
     const audio = this.element();
     audio.currentTime = Math.max(0, Number.isFinite(audio.duration) ? Math.min(seconds, audio.duration) : seconds);
     this.set({ ...this.snapshot(), seconds: audio.currentTime });
@@ -185,21 +183,7 @@ export class Player extends Store<Playing> {
   private element(): HTMLAudioElement {
     if (this.audio) return this.audio;
     const audio = (this.audio = new Audio());
-    const ready = () => {
-      this.measuring = false;
-      if (this.startWhenMeasured) this.play();
-      this.startWhenMeasured = false;
-    };
-    audio.addEventListener("loadedmetadata", () => {
-      if (Number.isFinite(audio.duration)) return ready();
-      this.measuring = true;
-      audio.currentTime = 1e7;
-    });
-    audio.addEventListener("timeupdate", () => {
-      if (!this.measuring) return this.set({ ...this.snapshot(), seconds: audio.currentTime });
-      if (audio.currentTime === 0) return ready();
-      audio.currentTime = 0;
-    });
+    audio.addEventListener("timeupdate", () => this.set({ ...this.snapshot(), seconds: audio.currentTime }));
     audio.addEventListener("playing", () => this.set({ ...this.snapshot(), on: true, blocked: false }));
     for (const name of ["pause", "ended"]) audio.addEventListener(name, () => this.set({ ...this.snapshot(), on: false }));
     return audio;

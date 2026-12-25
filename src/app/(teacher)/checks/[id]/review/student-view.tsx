@@ -40,7 +40,7 @@ export function StudentView(props: Props) {
   const question = student.questions[at];
   const sound = question?.answer ? sounds[question.answer.id] : undefined;
   const url = sound?.state === "ready" ? sound.url : null;
-  const length = (question?.answer?.durationMs ?? 0) / 1000;
+  const length = (sound?.state === "ready" ? sound.seconds : null) ?? (question?.answer?.durationMs ?? 0) / 1000;
   const unscored = student.questions.filter((q) => !q.replaced && !scores[q.id]).length;
 
   useEffect(() => player.open(url, play), [player, url, play, at]);
