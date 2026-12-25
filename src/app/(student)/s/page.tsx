@@ -6,6 +6,7 @@ import { StudentPage } from "@/components/student-page";
 import { currentStudent } from "@/lib/access";
 import { questionList, settle } from "@/lib/answers";
 import { isOpen } from "@/lib/checks";
+import { drawOutcome } from "@/lib/class-list";
 import { studentLink } from "@/lib/student-links";
 import { timesFor } from "@/lib/timing";
 import { MAX_CHARACTERS, WORDS, noticeFacts } from "@/lib/students";
@@ -67,7 +68,11 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
       case "not_invited":
         return (
           <Sheet title="You don't need to do anything">
-            <p>For this check, some students were chosen at random. You were not one of them.</p>
+            <p>
+              {drawOutcome(check.id, participant.id) === null
+                ? "You are not taking part in this check."
+                : "For this check, some students were chosen at random. You were not one of them."}
+            </p>
           </Sheet>
         );
       case "stopped":
@@ -102,6 +107,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
               ) : (
                 chosen
               )}
+              {drawOutcome(check.id, participant.id) === "chosen" ? <p className="notice mb-6">You were chosen at random for this check.</p> : null}
               <Notice
                 action={agreeAction}
                 facts={noticeFacts(check, participant)}

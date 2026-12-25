@@ -15,6 +15,7 @@ import { isOpen } from "@/lib/checks";
 import { studentLink } from "@/lib/student-links";
 import { isAsking, otherWayWords, statusWords } from "@/lib/words";
 import { anotherAction, approveAction, newLinkAction } from "./actions";
+import { inviteOneAction } from "../../list/actions";
 import { ChangeQuestion } from "./change-question";
 import { OtherWayForm } from "./other-way";
 
@@ -80,6 +81,14 @@ export default async function StudentDetailPage({ params }: Props) {
       />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
         <div className="max-w-3xl">
+        {participant.status === "not_invited" ? (
+          <div className="notice mb-8 flex flex-wrap items-center justify-between gap-4">
+            <p className="min-w-0 flex-1 basis-64">This student is on your list but is not chosen, so they have nothing to do.</p>
+            <ActionForm action={inviteOneAction.bind(null, pid)}>
+              <Submit className="btn btn-quiet">Choose this student too</Submit>
+            </ActionForm>
+          </div>
+        ) : null}
         {asking ? ways : null}
         {inPerson && participant.status !== "submitted" ? (
           <div className="notice mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -181,7 +190,7 @@ export default async function StudentDetailPage({ params }: Props) {
 
         {asking ? null : ways}
 
-        {participant.status === "stopped" || participant.contentDeletedAt !== null ? null : (
+        {["stopped", "not_invited"].includes(participant.status) || participant.contentDeletedAt !== null ? null : (
           <section className="mt-10 border-t border-rule pt-6" aria-labelledby="link-title">
             <h2 id="link-title" className="text-xl">
               Private link

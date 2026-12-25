@@ -422,7 +422,7 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 - [x] **F9 Review desk.** Section 8. *Tests: key map, keys off in text fields, score saving, queue order, median.*
 - [x] **F10 Approve and change questions.** Approve one or all, edit, choose another sentence, swap, own question, give another question. *Tests: cannot change a shown question, replacement flow.*
 - [x] **F11 Another way to answer.** Request without reason, typed, extra time, in person. *Tests: factors change times; in-person marking works without audio.*
-- [ ] **F12 Class list and draw.** Section 9 and link CSV. *Tests: the vector, refusal after a start, earlier draws kept.*
+- [x] **F12 Class list and draw.** Section 9 and link CSV. *Tests: the vector, refusal after a start, earlier draws kept.*
 - [ ] **F13 Results.** Overview, CSV, release, student feedback page. *Tests: formula-safe cells (`= + - @`, tab, CR), nothing visible before release.*
 - [ ] **F14 Deletion.** Section 10, delete student, check and account, `/schools` page. *Tests in section 10.*
 - [ ] **F15 Landing, demo class, README, whole-flow test.** Demo: 6 students, 3 finished with generated tone files (WAV made by code), 1 typed, 1 waiting for another way, 1 not started; every label and page says Demo. Playwright with fake microphone in Chromium and Firefox: create check, enter, record 2 answers, mark by keyboard, release, see feedback, delete, audio gone.

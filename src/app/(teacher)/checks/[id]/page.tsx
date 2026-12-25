@@ -25,6 +25,8 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
   if (state !== "draft") settle({ checkId: check.id });
   const waiting = reviewQueue(check.id).length;
   const { finished, marked } = reviewCounts(check.id);
+  const students = listStudents(check.id);
+  const list = check.entry === "list" && state !== "draft";
   const link = `${appUrl()}/c/${check.code}`;
 
   return (
@@ -62,6 +64,11 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
               Mark {waiting} {waiting === 1 ? "student" : "students"}
             </Link>
           ) : null}
+          {list ? (
+            <Link href={`/checks/${check.id}/list`} className={students.length ? "btn btn-quiet" : "btn"}>
+              {students.length ? "Class list and links" : "Add your class list"}
+            </Link>
+          ) : null}
           <Link href={`/checks/${check.id}/edit`} className="btn btn-quiet">
             {state === "draft" ? "Settings and questions" : "Settings and close date"}
           </Link>
@@ -97,6 +104,7 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
                   No student in this check is under 13, and I have followed my school&apos;s rules for any student under 18.
                 </Tick>
                 <FormMessage />
+                {check.entry === "list" ? <p>You add your class list right after this.</p> : null}
                 <Submit busy="Opening…">Open for students</Submit>
                 <p className="text-[0.9375rem] text-soft">
                   The time you confirm this is saved. Your school may want to see <Link href="/schools">the facts about data</Link>.
@@ -112,7 +120,7 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
             )}
           </section>
         ) : null}
-        <StudentList check={check} students={listStudents(check.id)} marked={markedStudents(check.id)} />
+        <StudentList check={check} students={students} marked={markedStudents(check.id)} />
       </main>
     </>
   );

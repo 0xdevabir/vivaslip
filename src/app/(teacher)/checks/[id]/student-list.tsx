@@ -4,13 +4,14 @@ import type { Check, Participant } from "@/db/schema";
 import { count, isAsking, labelWord, otherWayWords, statusWords } from "@/lib/words";
 import { approveAllAction } from "../actions";
 
-/** Everyone in the check. The ones who wait for the teacher come first. */
+/** Everyone in the check. The ones who wait for the teacher come first, the ones not chosen last. */
 export function StudentList({ check, students, marked }: { check: Check; students: Participant[]; marked: Set<string> }) {
   if (!students.length) return null;
   const asking = students.filter(isAsking);
   const waiting = students.filter((s) => s.status === "awaiting_approval" && s.answerMode !== "in_person");
   const first = new Set([...asking, ...waiting]);
-  const ordered = [...first, ...students.filter((s) => !first.has(s))];
+  const rest = students.filter((s) => !first.has(s));
+  const ordered = [...first, ...rest.filter((s) => s.status !== "not_invited"), ...rest.filter((s) => s.status === "not_invited")];
   return (
     <section className="mt-10 max-w-3xl" aria-labelledby="students-title">
       <h2 id="students-title" className="text-2xl">
