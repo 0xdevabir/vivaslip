@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { audioFiles, finish, newStudent, newTeacher, openCheck, record, sendWork, sql } from "./helpers";
+import { expect, test, type Locator } from "@playwright/test";
+import { audioFiles, demoStudent, finish, newStudent, newTeacher, openCheck, record, sql } from "./helpers";
 
 test("from a new check to deleted recordings", async ({ browser }) => {
   const before = audioFiles().length;
@@ -96,23 +96,7 @@ for (const [width, height] of [[1280, 800], [768, 1024], [390, 844]] as const)
   });
 
 test("a demo student sees the word Demo with every question on a phone", async ({ browser }) => {
-  const teacher = await newTeacher(browser);
-  await teacher.addInitScript(() => {
-    navigator.clipboard.writeText = async (text) => void (document.title = text);
-  });
-  await teacher.getByRole("button", { name: "Load a demo class" }).click();
-  await teacher.getByRole("link", { name: "Noor (demo)" }).click();
-  await teacher.waitForURL("**/students/*");
-  await teacher.reload();
-  await teacher.getByRole("button", { name: "Copy the private link" }).click();
-  await expect(teacher).toHaveTitle(/\/s\//);
-
-  const student = await (await browser.newContext({ viewport: { width: 375, height: 780 } })).newPage();
-  student.on("dialog", (dialog) => dialog.accept());
-  await student.goto(await teacher.title());
-  await student.getByLabel(/I have read/).check();
-  await student.getByRole("button", { name: "Continue", exact: true }).click();
-  await sendWork(student);
+  const student = await demoStudent(browser, { width: 375, height: 780 });
   await expect(student.getByRole("heading", { name: /^Demo: / })).toBeVisible();
   // The heading is hidden while a question is shown, and a strip above the question takes over.
   const demo = student.locator("#main").getByText(/^Demo: /);
@@ -123,6 +107,80 @@ test("a demo student sees the word Demo with every question on a phone", async (
   await student.getByRole("button", { name: "Start answering now" }).click();
   await expect(student.getByText("Recording", { exact: true })).toBeVisible();
   await expect(demo).toBeVisible();
+});
+
+test("the time stays in view on a short phone, also with very large text", async ({ browser }) => {
+  const student = await demoStudent(browser, { width: 390, height: 664 });
+  const timer = student.getByRole("timer");
+  const strip = student.locator("#main").getByText(/^Demo: /);
+  const question = student.locator("[data-question]");
+
+  /** Nothing lies on top of it. Looks at the middle and at both ends. */
+  const uncovered = (target: Locator) =>
+    expect
+      .poll(() =>
+        target.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          return [0.1, 0.5, 0.9].every((part) => {
+            const hit = document.elementFromPoint(left + width / 2, top + height * part);
+            return hit !== null && (element.contains(hit) || hit.contains(element));
+          });
+        }),
+      )
+      .toBe(true);
+
+  async function look(label: string, name: string) {
+    const button = student.getByRole("button", { name, exact: true });
+    const seen = async () => {
+      for (const part of [timer, student.getByText(label, { exact: true }), strip]) {
+        await expect(part).toBeInViewport({ ratio: 1 });
+        await uncovered(part);
+      }
+    };
+    // Where an element starts, counted from the bottom of the time.
+    const below = (target: Locator) =>
+      target.evaluate((element) => element.getBoundingClientRect().top - document.querySelector(".timer")!.getBoundingClientRect().bottom);
+    await seen();
+    // The question opens with its first line in view.
+    if (label === "Time to think") {
+      await expect(question).toBeFocused();
+      await expect(question).toBeInViewport();
+      expect(await below(question)).toBeGreaterThanOrEqual(0);
+    }
+    // The first line of the sentence and of the question can be read below the time.
+    for (const target of [question, question.locator("xpath=preceding-sibling::*[last()]")]) {
+      await target.evaluate((element) => element.scrollIntoView({ block: "start" }));
+      expect(await below(target)).toBeGreaterThanOrEqual(0);
+      await seen();
+    }
+    // The strip and the time take little of the screen, and the time fits in its own row.
+    const { room, spare } = await timer.evaluate((element) => {
+      const box = document.querySelector(".timer")!.getBoundingClientRect();
+      const strip = document.querySelector(".demo-strip")!.getBoundingClientRect();
+      return { room: (strip.height + box.height) / innerHeight, spare: box.right - element.getBoundingClientRect().right };
+    });
+    expect(room).toBeLessThan(0.25);
+    expect(spare).toBeGreaterThan(10);
+    // Keyboard focus does not put the button under the time. It may have the focus already, and then nothing scrolls.
+    await button.blur();
+    await button.focus();
+    expect(await below(button)).toBeGreaterThanOrEqual(0);
+    await seen();
+    await button.evaluate((element) => element.scrollIntoView({ block: "end" }));
+    await expect(button).toBeInViewport({ ratio: 0.98 });
+    await uncovered(button);
+    await seen();
+    await button.click();
+  }
+
+  for (const [i, [width, height, text]] of ([[390, 664, 1], [390, 664, 2], [320, 568, 2]] as const).entries()) {
+    await student.setViewportSize({ width, height });
+    await student.addStyleTag({ content: `html { font-size: ${text * 106.25}% !important }` });
+    await student.getByRole("button", { name: new RegExp(`^Show question ${i + 1}`) }).click();
+    await look("Time to think", "Start answering now");
+    await look("Recording", "I'm finished");
+    await expect(student.getByRole("heading", { name: i < 2 ? `Question ${i + 2} of 3` : "You are finished" })).toBeInViewport();
+  }
 });
 
 test("an answer given without a network arrives after a reload", async ({ browser }) => {

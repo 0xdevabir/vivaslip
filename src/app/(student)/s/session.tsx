@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { LevelMeter } from "@/components/level-meter";
 import { Passage } from "@/components/passage";
-import { useStartOfScreen } from "@/components/start-of-screen";
+import { focusQuestion, useStartOfScreen } from "@/components/start-of-screen";
 import { Timer } from "@/components/timer";
 import { START, reduce } from "@/lib/recorder/machine";
 import type { ShownQuestion } from "@/lib/answers";
@@ -62,7 +62,7 @@ export function Session({ participantId, items, thinkMs, answerMs }: SessionProp
         : `${step} ${step === "practice" && (state.at === "thinking" || state.at === "recording" || state.at === "stopping")}`,
   );
   useEffect(() => {
-    if (state.at === "thinking") document.querySelector<HTMLElement>("[data-question]")?.focus();
+    if (state.at === "thinking") focusQuestion();
   }, [state.at]);
 
   const inQuestion = session.question !== null;
@@ -282,7 +282,7 @@ export function Session({ participantId, items, thinkMs, answerMs }: SessionProp
           ) : (
             <Timer key="speak" endsAt={endsAt} totalMs={PRACTICE.answerMs} label="Recording" recording onEnd={() => finish("time_up")} />
           )}
-          <div className="px-5 pb-7 pt-5 sm:px-8 sm:pb-9">
+          <div className="px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
             <Passage shown={PRACTICE.shown} source="Practice sentence" />
             <div className="mt-7">
               {state.at === "thinking" ? (
@@ -357,7 +357,7 @@ export function Session({ participantId, items, thinkMs, answerMs }: SessionProp
                 : "You're offline. Your answer is stored on this device, and we keep trying to send it."}
           </p>
         )}
-        <div className="px-5 pb-7 pt-5 sm:px-8 sm:pb-9">
+        <div className="px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
           <Passage shown={question} />
           <div className="mt-7">
             {state.at === "thinking" ? (

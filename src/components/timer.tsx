@@ -48,16 +48,16 @@ export function Timer({
   const seconds = Math.ceil(left / 1000);
   const shown = seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : `${seconds} s`;
   return (
-    <div>
-      <div className="h-2 bg-book-tint" aria-hidden="true">
+    <div className="timer">
+      <div className="timer-bar" aria-hidden="true">
         <div className={`h-full origin-left ${recording ? "bg-rec" : "bg-book"}`} style={{ transform: `scaleX(${Math.min(1, left / totalMs)})` }} />
       </div>
-      <p className="flex items-baseline justify-between gap-4 px-5 pt-3 sm:px-8">
-        <span className={recording ? "flex items-center gap-2 font-semibold text-rec" : "font-semibold"}>
-          {recording ? <span className="inline-block size-3 rounded-full bg-rec" aria-hidden="true" /> : null}
+      <p className="timer-row">
+        <span className={recording ? "flex items-center gap-[0.5em] font-semibold text-rec" : "font-semibold"}>
+          {recording ? <span className="inline-block size-[0.75em] rounded-full bg-rec" aria-hidden="true" /> : null}
           {label}
         </span>
-        <span className="tnum text-xl font-semibold" role="timer">
+        <span className="tnum shrink-0 text-[1.25em] font-semibold" role="timer">
           {shown}
         </span>
       </p>

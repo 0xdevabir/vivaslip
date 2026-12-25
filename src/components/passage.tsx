@@ -16,7 +16,7 @@ export function Passage({ shown, source = "From your work" }: { shown: Shown; so
       ) : (
         <p className="text-[0.9375rem] text-soft">About your whole work</p>
       )}
-      <h2 className="mt-5 text-question font-semibold outline-none" tabIndex={-1} data-question>
+      <h2 className="mt-5 scroll-mb-4 text-question font-semibold outline-none" tabIndex={-1} data-question>
         {shown.text}
       </h2>
     </>

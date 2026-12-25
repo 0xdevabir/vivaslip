@@ -47,6 +47,32 @@ export async function openCheck(page: Page): Promise<string> {
   return page.getByText(/\/c\/[A-Z0-9]{8}/).innerText();
 }
 
+/** The private link of Noor, who has not started yet, in a new demo class. */
+export async function demoLink(browser: Browser): Promise<string> {
+  const teacher = await newTeacher(browser);
+  await teacher.addInitScript(() => {
+    navigator.clipboard.writeText = async (text) => void (document.title = text);
+  });
+  await teacher.getByRole("button", { name: "Load a demo class" }).click();
+  await teacher.getByRole("link", { name: "Noor (demo)" }).click();
+  await teacher.waitForURL("**/students/*");
+  await teacher.reload();
+  await teacher.getByRole("button", { name: "Copy the private link" }).click();
+  await expect(teacher).toHaveTitle(/\/s\//);
+  return teacher.title();
+}
+
+/** Noor on a phone, at the page before question 1. */
+export async function demoStudent(browser: Browser, viewport: { width: number; height: number }): Promise<Page> {
+  const student = await (await browser.newContext({ viewport })).newPage();
+  student.on("dialog", (dialog) => dialog.accept());
+  await student.goto(await demoLink(browser));
+  await student.getByLabel(/I have read/).check();
+  await student.getByRole("button", { name: "Continue", exact: true }).click();
+  await sendWork(student);
+  return student;
+}
+
 /** Goes to a control with the Tab key only, then presses a key on it. */
 export async function key(page: Page, target: Locator, press: string): Promise<void> {
   await expect(target).toBeVisible();

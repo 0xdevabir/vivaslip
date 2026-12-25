@@ -199,19 +199,58 @@
   .demo-strip {
     display: none;
   }
+  /*
+   * The time stays in view while a student scrolls to the question or the button. The padding follows the
+   * height of the screen, so that this takes less room on a short screen. Very large text stops growing where
+   * "Time to think" would no longer fit on one line.
+   */
+  .timer {
+    position: sticky;
+    top: var(--strip, 0px);
+    z-index: 1;
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-sheet);
+    font-size: min(1rem, 6.8vw);
+    line-height: 1.25;
+  }
+  .timer-bar {
+    height: min(0.5rem, 1.25vh);
+    background: var(--color-book-tint);
+  }
+  .timer-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: min(1rem, 3vw);
+    padding: min(0.75rem, 2vh) min(1.25rem, 6.5vw) min(0.375rem, 1vh);
+  }
+  @media (width >= 40rem) {
+    .timer-row {
+      padding-inline: 2rem;
+    }
+  }
+  /* What gets the focus must not end up under it. */
+  html:has(.timer) {
+    scroll-padding-top: 5.5rem;
+  }
   /* On a phone, that leaves room for the sentence and the question together. */
   @media (width < 40rem) {
     body:has([data-question]) .cover {
       display: none;
     }
     /* The cover is what says "Demo", so this takes over while the cover is hidden. */
+    body:has([data-question]) #main:has(.demo-strip) {
+      --strip: calc(1.25rem + 2 * min(0.5rem, 1.2vh));
+    }
     body:has([data-question]) .demo-strip {
       display: block;
       position: sticky;
       top: 0;
-      z-index: 1;
+      z-index: 2;
+      height: var(--strip);
       margin: -1.5rem -1rem 1.5rem;
-      padding: 0.375rem 1rem;
+      padding: min(0.5rem, 1.2vh) 1rem;
+      line-height: 1.25rem;
       background: var(--color-book);
       color: white;
       font-weight: 600;

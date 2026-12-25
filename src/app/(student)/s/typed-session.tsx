@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Passage } from "@/components/passage";
-import { useStartOfScreen } from "@/components/start-of-screen";
+import { focusQuestion, useStartOfScreen } from "@/components/start-of-screen";
 import { Timer } from "@/components/timer";
 import { call, callUntilAnswered } from "@/lib/recorder/send";
 import { phaseOf } from "@/lib/timing";
@@ -40,7 +40,7 @@ export function TypedSession({ items, thinkMs, answerMs }: SessionProps) {
   useStartOfScreen(`${id ? "question" : "next"} ${session.next?.id}`);
   useEffect(() => {
     if (!id) return;
-    document.querySelector<HTMLElement>("[data-question]")?.focus();
+    focusQuestion();
     let saved = current.current;
     const timer = setInterval(async () => {
       const now = current.current;
@@ -74,7 +74,7 @@ export function TypedSession({ items, thinkMs, answerMs }: SessionProps) {
     return (
       <section className="sheet">
         <Timer key={endsAt} endsAt={endsAt} totalMs={question.thinkMs + question.answerMs} label="Time left" onEnd={() => void send()} />
-        <div className="px-5 pb-7 pt-5 sm:px-8 sm:pb-9">
+        <div className="px-5 pb-7 pt-4 sm:px-8 sm:pb-9">
           <Passage shown={question} />
           <label htmlFor="answer" className="mt-6 block font-semibold">
             Your answer
