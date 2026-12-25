@@ -28,7 +28,13 @@ export function QuestionMaker() {
     const box = paper.current;
     if (!box) return;
     if (!mark.current) box.scrollTop = 0;
-    else box.scrollTop += mark.current.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+    else {
+      const top = box.scrollTop + mark.current.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+      // Always a whole number of lines, so that no line is cut in half at the top. The box has
+      // scroll anchoring off, because Firefox moves it a few pixels when the web font arrives.
+      const line = parseFloat(getComputedStyle(mark.current).lineHeight);
+      box.scrollTop = Math.floor(Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight)) / line) * line;
+    }
   }, [start, text, draft]);
   useEffect(() => {
     if (draft !== null) field.current?.focus();
@@ -68,7 +74,7 @@ export function QuestionMaker() {
           )}
         </div>
         {draft === null ? (
-          <div ref={paper} tabIndex={0} role="region" aria-label="The text" className="h-72 overflow-y-auto border-t border-rule sm:h-96 lg:h-[27rem]">
+          <div ref={paper} tabIndex={0} role="region" aria-label="The text" className="h-72 overflow-y-auto [overflow-anchor:none] border-t border-rule sm:h-96 lg:h-[27rem]">
             <div className="ruled writing px-5 pb-8 sm:px-7">
               {text.slice(0, start)}
               {end ? (

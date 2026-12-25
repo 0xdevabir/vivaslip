@@ -73,6 +73,28 @@ test("from a new check to deleted recordings", async ({ browser }) => {
   await expect(student.getByText("You explained the lime well.")).toHaveCount(0);
 });
 
+for (const [width, height] of [[1280, 800], [768, 1024], [390, 844]] as const)
+  test(`the sample text always starts on a whole line, ${width} pixels wide`, async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+    await page.goto("/");
+    const mark = page.getByRole("region", { name: "The text" }).locator("mark");
+    const choices = page.locator("ol button");
+    for (const i of [0, 1, 2]) {
+      if (i) await choices.nth(i).click();
+      const place = await mark.evaluate((element) => {
+        const box = element.closest("[role=region]")!;
+        const view = box.getBoundingClientRect();
+        const at = element.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(element).lineHeight);
+        const cut = box.scrollTop % line;
+        return { cut: Math.min(cut, line - cut), inside: at.top >= view.top && at.top < view.bottom, scrolled: box.scrollTop > 0 };
+      });
+      expect(place.cut).toBeLessThan(1);
+      expect(place).toMatchObject({ inside: true, scrolled: true });
+      if (!i) expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    }
+  });
+
 test("a demo student sees the word Demo with every question on a phone", async ({ browser }) => {
   const teacher = await newTeacher(browser);
   await teacher.addInitScript(() => {
