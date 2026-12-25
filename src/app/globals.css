@@ -191,6 +191,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* While a question is on the screen, nothing else asks for attention. */
+  body:has([data-question]) :is(.around, .cover-line) {
+    display: none;
+  }
+
   .sheet {
     background: var(--color-sheet);
     border: 1px solid var(--color-rule);

@@ -9,6 +9,7 @@ import { studentLink } from "@/lib/student-links";
 import { MAX_CHARACTERS, WORDS, noticeFacts } from "@/lib/students";
 import { agreeAction } from "../actions";
 import { PrivateLink, Sheet, StopAndDelete } from "./parts";
+import { Session } from "./session";
 import { WorkForm } from "./work-form";
 
 export const metadata: Metadata = { title: "Your page" };
@@ -113,11 +114,17 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
       default:
         return (
           <>
-            <Sheet title="Your questions are ready">
-              <p>Your work has arrived, and {check.questionCount} questions were made from it.</p>
-            </Sheet>
-            {link}
-            <StopAndDelete label={participant.label} />
+            {asked ? (
+              <p className="notice mb-6">
+                {teacherName} can see that you need another way to answer. It appears on this page when they have chosen
+                something. You can still record your answers if you like.
+              </p>
+            ) : null}
+            <Session />
+            <div className="around">
+              {link}
+              <StopAndDelete label={participant.label} />
+            </div>
           </>
         );
     }
