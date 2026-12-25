@@ -1,5 +1,5 @@
 import { sameOrigin, studentFromRequest } from "./access";
-import type { Fail } from "./answers";
+import { isGone, type Fail } from "./answers";
 import type { Student } from "./student-links";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -16,6 +16,8 @@ export function studentOr(request: Request): Student | Response {
   if (!student) return reply({ ok: false, status: 401, code: "who", error: "We can't tell who you are any more. Open your private link again." });
   if (student.participant.status === "stopped")
     return reply({ ok: false, status: 410, code: "stopped", error: "You stopped, and your answers were deleted." });
+  if (isGone(student.participant))
+    return reply({ ok: false, status: 410, code: "gone", error: "Your work has been deleted on the date you were told, so nothing can be added." });
   return student;
 }
 

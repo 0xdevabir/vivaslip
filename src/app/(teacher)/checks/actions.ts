@@ -15,8 +15,9 @@ import {
   updateDraft,
   updateOpened,
 } from "@/lib/checks";
-import { fieldErrors, type FormState } from "@/lib/form";
+import { NOT_DELETED, fieldErrors, type FormState } from "@/lib/form";
 import { shareFeedback } from "@/lib/results";
+import { deleteCheck } from "@/lib/retention";
 
 function readForm(data: FormData) {
   const text = (name: string) => String(data.get(name) ?? "");
@@ -86,6 +87,13 @@ export async function openCheckAction(checkId: string, _previous: FormState, dat
   }
   revalidatePath(`/checks/${check.id}`, "layout");
   return {};
+}
+
+export async function deleteCheckAction(checkId: string): Promise<FormState> {
+  const { check } = await ownCheck(checkId);
+  if (!deleteCheck(check.id)) return { error: NOT_DELETED };
+  revalidatePath("/checks", "layout");
+  redirect("/checks");
 }
 
 export async function closeCheckAction(checkId: string): Promise<FormState> {

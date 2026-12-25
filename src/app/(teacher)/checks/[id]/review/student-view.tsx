@@ -160,7 +160,7 @@ export function StudentView(props: Props) {
         className={`${fullText ? "" : "hidden"} order-2 min-h-0 min-w-0 border-t border-rule bg-sheet lg:order-1 lg:block lg:border-t-0 lg:border-r`}
       >
         {student.text === null ? (
-          <p className="p-5 text-soft lg:p-8">{student.inPerson ? "This student has not sent any text." : "The text was deleted on the date the student was told."}</p>
+          <p className="p-5 text-soft lg:p-8">{student.deleted ? "The text was deleted on the date the student was told." : "This student has not sent any text."}</p>
         ) : (
           <Work text={student.text} start={question.start} end={question.end} />
         )}
@@ -170,7 +170,7 @@ export function StudentView(props: Props) {
         {student.notes.length ? <p className="mb-3 text-[0.9375rem] text-soft">{student.notes.join(", ")}</p> : null}
         <p className="text-[0.9375rem] text-soft">
           {question.replaced ? "Replaced by another question" : `Question ${at + 1}`}
-          {whole ? ", about the whole work" : ""}
+          {whole && !student.deleted ? ", about the whole work" : ""}
         </p>
         {!whole && student.text !== null ? (
           <blockquote className="mt-1 font-serif leading-8 [overflow-wrap:anywhere] lg:hidden">
@@ -178,7 +178,7 @@ export function StudentView(props: Props) {
           </blockquote>
         ) : null}
         <h2 ref={heading} tabIndex={-1} className="mt-2 text-question font-semibold outline-none [overflow-wrap:anywhere]">
-          {question.text}
+          {question.text || "The wording is deleted."}
         </h2>
         {question.notes.length ? (
           <ul className="mt-2 text-[0.9375rem] text-soft">
@@ -302,7 +302,7 @@ export function StudentView(props: Props) {
 }
 
 function AnswerState({ question, sound, inPerson, again }: { question: ReviewQuestion; sound: Sound | undefined; inPerson: boolean; again: () => void }) {
-  if (!question.answer) return inPerson && !question.replaced ? <p className="mt-3">Ask this question in person, then score the answer.</p> : null;
+  if (!question.answer) return inPerson && !question.replaced && question.text ? <p className="mt-3">Ask this question in person, then score the answer.</p> : null;
   if (question.answer.kind === "typed" || question.answer.state !== "ready") return null;
   if (!sound || sound.state === "loading") return <p className="mt-3 text-soft">Loading the recording…</p>;
   if (sound.state === "unplayable")

@@ -1,8 +1,8 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { answers, participants, questions, type Answer, type Participant } from "@/db/schema";
+import { answers, participants, questions, type Answer } from "@/db/schema";
 import { findOwnAnswer } from "./access";
-import type { Fail } from "./answers";
+import { isGone, type Fail } from "./answers";
 import { audioPath, removeAudio, storeAudio } from "./audio-store";
 import { DAY } from "./checks";
 import { maxStorageBytes } from "./env";
@@ -14,9 +14,6 @@ import type { Student } from "./student-links";
 
 const fail = (status: number, code: string, error: string): Fail => ({ ok: false, status, code, error });
 const GONE = () => fail(410, "gone", "This answer has been deleted.");
-
-const isGone = (participant: Participant, now: number) =>
-  participant.status === "stopped" || participant.contentDeletedAt !== null || (participant.deleteContentAt !== null && participant.deleteContentAt <= now);
 
 export function storedBytes(): number {
   return getDb().select({ sum: sql<number>`coalesce(sum(${answers.bytes}), 0)` }).from(answers).where(isNotNull(answers.fileName)).get()?.sum ?? 0;

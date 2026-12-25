@@ -1,4 +1,4 @@
-import { openQuestionOf } from "./answers";
+import { isGone, openQuestionOf } from "./answers";
 import { createHash } from "node:crypto";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -142,6 +142,7 @@ export function insertQuestions(db: Tx, participantId: string, set: { main: Gene
 /** Saves the work and its questions together, or neither. */
 export function submitWork(check: Check, participant: Participant, raw: string, now = Date.now()): string | null {
   if (!isOpen(check, now)) return "This check has closed, so new work can't be sent.";
+  if (isGone(participant, now)) return "The date your work is deleted has passed, so nothing can be sent. Ask your teacher.";
   if (raw.length > MAX_CHARACTERS) return workProblem(raw);
   const text = prepareText(raw);
   const problem = workProblem(text);

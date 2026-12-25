@@ -11,7 +11,8 @@ import { appUrl } from "@/lib/env";
 import { overview } from "@/lib/results";
 import { markedStudents, reviewQueue } from "@/lib/review";
 import { listStudents } from "@/lib/students";
-import { closeCheckAction, openCheckAction } from "../actions";
+import { count } from "@/lib/words";
+import { closeCheckAction, deleteCheckAction, openCheckAction } from "../actions";
 import { Results } from "./results";
 import { StudentList } from "./student-list";
 
@@ -29,6 +30,7 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
   const students = listStudents(check.id);
   const marked = markedStudents(check.id);
   const facts = overview(check, students, marked);
+  const toMark = students.filter((s) => s.status === "submitted" && s.contentDeletedAt === null && !marked.has(s.id)).length;
   const list = check.entry === "list" && state !== "draft";
   const link = `${appUrl()}/c/${check.code}`;
 
@@ -88,7 +90,7 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {state === "draft" ? null : facts.invited ? (
-          <Results check={check} facts={facts} coming={facts.finished - facts.marked - waiting} />
+          <Results check={check} facts={facts} coming={toMark - waiting} />
         ) : (
           <p className="mt-5">
             {list ? "No students take part yet." : "No students yet. Show them the code above, or send them the link."}
@@ -124,6 +126,26 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
           </section>
         ) : null}
         <StudentList check={check} students={students} marked={marked} />
+        <section className="mt-14 max-w-3xl border-t border-rule pt-6" aria-labelledby="delete-title">
+          <h2 id="delete-title" className="text-xl">
+            Delete this check
+          </h2>
+          <p className="mt-2">
+            {students.length
+              ? `Everything goes at once: ${count(students.length, "student")} with their work, recordings, scores and comments. Download the results first if you need them.`
+              : "The settings and questions go at once. No student has sent anything."}
+          </p>
+          <ActionForm
+            action={deleteCheckAction.bind(null, check.id)}
+            className="mt-4 space-y-3"
+            confirm={`Delete “${check.title}” now${students.length ? `, with everything from ${count(students.length, "student")}` : ""}? This can't be undone.`}
+          >
+            <Submit busy="Deleting…" className="btn btn-quiet">
+              Delete this check
+            </Submit>
+            <FormMessage />
+          </ActionForm>
+        </section>
       </main>
     </>
   );

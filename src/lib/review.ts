@@ -1,15 +1,16 @@
-import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db/client";
 import { answers, checks, participants, questions, reviews, scores, submissions, teachers, type Answer, type Participant, type Question } from "@/db/schema";
 import { findOwnParticipant, findOwnQuestion } from "./access";
 import { DAY } from "./checks";
-import type { ReviewPayload, ReviewQuestion } from "./review-types";
+import type { ReviewAnswer, ReviewPayload, ReviewQuestion } from "./review-types";
 
-type AnswerFacts = Pick<Answer, "id" | "kind" | "fileName" | "committedAt" | "typedText" | "durationMs" | "endedReason" | "lateSeconds">;
+type AnswerFacts = Pick<Answer, "id" | "kind" | "fileName" | "committedAt" | "typedText" | "durationMs" | "endedReason" | "lateSeconds" | "uploadedAt">;
 
-function answerState(answer: AnswerFacts, now: number): "ready" | "waiting" | "lost" {
+function answerState(answer: AnswerFacts, now: number): ReviewAnswer["state"] {
   if (answer.kind === "typed" || answer.fileName) return "ready";
+  if (answer.uploadedAt !== null) return "deleted";
   return now < (answer.committedAt ?? 0) + DAY ? "waiting" : "lost";
 }
 
@@ -26,6 +27,7 @@ export function answerNotes(question: Pick<Question, "status" | "edited">, answe
   const state = answerState(answer, now);
   if (state === "waiting") notes.push("Recording not here yet, still on the student's device");
   if (state === "lost") notes.push("Recording never arrived");
+  if (state === "deleted") notes.push("Recording deleted");
   return notes;
 }
 
@@ -36,7 +38,7 @@ export function studentNotes(participant: Pick<Participant, "timeFactor" | "answ
   ];
 }
 
-/** Finished, not marked, oldest first. A student whose recording is still on its way waits up to a day. */
+/** Finished, not marked, oldest first. Nothing is left to mark after the deletion date. A student whose recording is still on its way waits up to a day. */
 export function reviewQueue(checkId: string, now = Date.now()): { id: string; label: string }[] {
   return getDb()
     .select({ id: participants.id, label: participants.label })
@@ -47,9 +49,10 @@ export function reviewQueue(checkId: string, now = Date.now()): { id: string; la
         eq(participants.checkId, checkId),
         eq(participants.status, "submitted"),
         sql`${reviews.reviewedAt} is null`,
+        isNull(participants.contentDeletedAt),
         sql`not exists (select 1 from answers a join questions q on q.id = a.question_id
           where q.participant_id = ${participants.id} and a.kind = 'audio' and a.file_name is null
-          and a.committed_at > ${now - DAY} and ${participants.contentDeletedAt} is null)`,
+          and a.committed_at > ${now - DAY})`,
       ),
     )
     .orderBy(asc(participants.submittedAt), asc(participants.createdAt))
@@ -116,6 +119,7 @@ export function reviewPayload(teacherId: string, participantId: string, now = Da
     text: db.select({ text: submissions.text }).from(submissions).where(eq(submissions.participantId, participantId)).get()?.text ?? null,
     notes: studentNotes(participant),
     inPerson: participant.answerMode === "in_person",
+    deleted: participant.contentDeletedAt !== null,
     questions: [...list.filter((q) => !q.replaced), ...list.filter((q) => q.replaced)],
     comment: review?.comment ?? "",
     talk: review?.talkInPerson ?? false,

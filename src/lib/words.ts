@@ -1,8 +1,8 @@
 import type { Check, Participant } from "@/db/schema";
 
 /** The student asked for another way to answer, and the teacher has not chosen one yet. */
-export const isAsking = (p: Pick<Participant, "status" | "otherWayRequestedAt">): boolean =>
-  p.otherWayRequestedAt !== null && ["invited", "awaiting_approval", "ready", "in_progress"].includes(p.status);
+export const isAsking = (p: Pick<Participant, "status" | "otherWayRequestedAt" | "contentDeletedAt">): boolean =>
+  p.otherWayRequestedAt !== null && p.contentDeletedAt === null && ["invited", "awaiting_approval", "ready", "in_progress"].includes(p.status);
 
 /** What the teacher chose for one student, or null for recording at the normal time. */
 export function otherWayWords(p: Pick<Participant, "answerMode" | "timeFactor">): string | null {
@@ -12,8 +12,9 @@ export function otherWayWords(p: Pick<Participant, "answerMode" | "timeFactor">)
 }
 
 /** One short, neutral state for a student in lists and exports. */
-export function statusWords(p: Pick<Participant, "status" | "agreedAt" | "answerMode" | "otherWayRequestedAt">, marked: boolean): string {
+export function statusWords(p: Pick<Participant, "status" | "agreedAt" | "answerMode" | "otherWayRequestedAt" | "contentDeletedAt">, marked: boolean): string {
   if (isAsking(p)) return "Asks for another way";
+  if (p.contentDeletedAt !== null && p.status !== "stopped" && !marked) return p.status === "submitted" ? "Finished, work deleted" : "Did not finish, work deleted";
   if (p.answerMode === "in_person" && p.status !== "submitted" && p.status !== "stopped") return "Talks in person";
   switch (p.status) {
     case "not_invited":

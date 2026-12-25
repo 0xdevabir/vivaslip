@@ -124,7 +124,7 @@ describe("marking", () => {
   });
 
   it("states facts in neutral words", () => {
-    const answer = { id: "a", kind: "audio" as const, fileName: "f", committedAt: NOW, typedText: null, durationMs: 1, endedReason: "mic_lost" as const, lateSeconds: 7 };
+    const answer = { id: "a", kind: "audio" as const, fileName: "f", committedAt: NOW, typedText: null, durationMs: 1, endedReason: "mic_lost" as const, lateSeconds: 7, uploadedAt: NOW };
     expect(answerNotes({ status: "saved", edited: true }, answer, NOW)).toEqual([
       "Question changed by you",
       "Arrived 7 s after the time limit",
@@ -132,7 +132,8 @@ describe("marking", () => {
     ]);
     const clean = { ...answer, endedReason: "finished" as const, lateSeconds: 0 };
     expect(answerNotes({ status: "saved", edited: false }, clean, NOW)).toEqual([]);
-    expect(answerNotes({ status: "committed", edited: false }, { ...clean, fileName: null }, NOW + DAY)).toEqual(["Recording never arrived"]);
+    expect(answerNotes({ status: "committed", edited: false }, { ...clean, fileName: null, uploadedAt: null }, NOW + DAY)).toEqual(["Recording never arrived"]);
+    expect(answerNotes({ status: "saved", edited: false }, { ...clean, fileName: null }, NOW + DAY)).toEqual(["Recording deleted"]);
     expect(answerNotes({ status: "pending", edited: false }, null, NOW)).toEqual(["Not opened"]);
     expect(answerNotes({ status: "missed", edited: false }, null, NOW)).toEqual(["Opened, no answer"]);
   });

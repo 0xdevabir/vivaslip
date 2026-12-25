@@ -23,6 +23,15 @@ export function removeAudio(fileName: string): void {
   fs.rmSync(audioPath(fileName), { force: true });
 }
 
+/** Audio files that no answer knows, and unfinished uploads, last written before `before`. Other files are left alone. */
+export function strayFiles(known: ReadonlySet<string | null>, before: number): string[] {
+  const tmp = path.join(audioDir(), "tmp");
+  const list = (dir: string) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => NAME.test(name)).map((name) => path.join(dir, name)) : []);
+  return [...list(audioDir()).filter((file) => !known.has(path.basename(file))), ...list(tmp)].filter(
+    (file) => (fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) < before,
+  );
+}
+
 export type StoreError = "too_big" | "mismatch" | "wrong_type" | "cut_off";
 
 const looksLike = (mime: FileType, head: Buffer): boolean =>

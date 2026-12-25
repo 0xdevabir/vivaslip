@@ -4,7 +4,7 @@ import { LocalTime } from "@/components/local-time";
 import { Notice } from "@/components/notice";
 import { StudentPage } from "@/components/student-page";
 import { currentStudent } from "@/lib/access";
-import { questionList, settle } from "@/lib/answers";
+import { isGone, questionList, settle } from "@/lib/answers";
 import { isOpen } from "@/lib/checks";
 import { drawOutcome } from "@/lib/class-list";
 import { feedbackFor } from "@/lib/results";
@@ -65,6 +65,16 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   const link = <PrivateLink link={studentLink(participant)} />;
 
   const body = () => {
+    if (isGone(participant) && !["not_invited", "stopped", "submitted"].includes(participant.status))
+      return (
+        <Sheet title="Your work is deleted">
+          <ClearDevice participantId={participant.id} />
+          <p>
+            The date you were told has passed, so what you sent is deleted. If you still want to take part, ask {teacherName} to let you
+            start again.
+          </p>
+        </Sheet>
+      );
     switch (participant.status) {
       case "not_invited":
         return (

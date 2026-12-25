@@ -8,7 +8,7 @@ import { approveAllAction } from "../actions";
 export function StudentList({ check, students, marked }: { check: Check; students: Participant[]; marked: Set<string> }) {
   if (!students.length) return null;
   const asking = students.filter(isAsking);
-  const waiting = students.filter((s) => s.status === "awaiting_approval" && s.answerMode !== "in_person");
+  const waiting = students.filter((s) => s.status === "awaiting_approval" && s.answerMode !== "in_person" && s.contentDeletedAt === null);
   const first = new Set([...asking, ...waiting]);
   const rest = students.filter((s) => !first.has(s));
   const ordered = [...first, ...rest.filter((s) => s.status !== "not_invited"), ...rest.filter((s) => s.status === "not_invited")];

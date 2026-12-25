@@ -14,7 +14,7 @@ import { canChange, canGiveAnother, sentenceChoices, studentDetail } from "@/lib
 import { isOpen } from "@/lib/checks";
 import { studentLink } from "@/lib/student-links";
 import { isAsking, otherWayWords, statusWords } from "@/lib/words";
-import { anotherAction, approveAction, newLinkAction } from "./actions";
+import { anotherAction, approveAction, deleteStudentAction, newLinkAction } from "./actions";
 import { inviteOneAction } from "../../list/actions";
 import { ChangeQuestion } from "./change-question";
 import { OtherWayForm } from "./other-way";
@@ -46,7 +46,7 @@ export default async function StudentDetailPage({ params }: Props) {
     text !== null && q.passageStart !== null && q.passageEnd !== null ? text.slice(q.passageStart, q.passageEnd) : null;
   const asking = isAsking(participant);
   const inPerson = participant.answerMode === "in_person" && participant.status !== "stopped";
-  const waiting = participant.status === "awaiting_approval" && !inPerson;
+  const waiting = participant.status === "awaiting_approval" && !inPerson && participant.contentDeletedAt === null;
   const canChoose = ["invited", "awaiting_approval", "ready", "in_progress"].includes(participant.status) && participant.contentDeletedAt === null;
   const theirWay = otherWayWords(participant);
   const ways = canChoose ? (
@@ -106,7 +106,7 @@ export default async function StudentDetailPage({ params }: Props) {
             </ActionForm>
           </div>
         ) : null}
-        {participant.status === "submitted" ? (
+        {participant.status === "submitted" && (marked || !participant.contentDeletedAt) ? (
           <Link href={`/checks/${check.id}/review?student=${pid}`} className="btn mb-8">
             {marked ? "Open the marking again" : "Mark this student"}
           </Link>
@@ -213,6 +213,26 @@ export default async function StudentDetailPage({ params }: Props) {
             </div>
           </section>
         )}
+
+        <section className="mt-10 border-t border-rule pt-6" aria-labelledby="delete-title">
+          <h2 id="delete-title" className="text-xl">
+            Delete this student
+          </h2>
+          <p className="mt-2">
+            {check.labelKind === "id" ? "The student ID" : "The name"}, the work, the recordings, the scores and your comment go at once.{" "}
+            {check.entry === "link" ? "After that, the student can start again with the code while the check is open." : "After that, you can put the student on the class list again."}
+          </p>
+          <ActionForm
+            action={deleteStudentAction.bind(null, pid)}
+            className="mt-4 space-y-3"
+            confirm={`Delete ${participant.label} and everything they sent? This can't be undone.`}
+          >
+            <Submit busy="Deleting…" className="btn btn-quiet">
+              Delete this student
+            </Submit>
+            <FormMessage />
+          </ActionForm>
+        </section>
         </div>
       </main>
     </>

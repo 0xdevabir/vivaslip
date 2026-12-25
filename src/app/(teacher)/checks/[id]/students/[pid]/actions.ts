@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ownParticipant, requireTeacher, findOwnQuestion } from "@/lib/access";
 import { approve, changeWording, chooseSentence, giveAnother, newLink, nextToApprove, swapWithReserve, wordingField } from "@/lib/changes";
-import type { FormState } from "@/lib/form";
+import { NOT_DELETED, type FormState } from "@/lib/form";
 import { otherWayInput, setOtherWay } from "@/lib/other-way";
+import { deleteStudent } from "@/lib/retention";
 
 const MISSING: FormState = { error: "This question is not there any more. Reload the page." };
 
@@ -44,6 +45,13 @@ export async function approveAction(participantId: string): Promise<FormState> {
   const next = nextToApprove(check.id);
   revalidatePath(`/checks/${check.id}`);
   redirect(next ? `/checks/${check.id}/students/${next}` : `/checks/${check.id}`);
+}
+
+export async function deleteStudentAction(participantId: string): Promise<FormState> {
+  const { check, participant } = await ownParticipant(participantId);
+  if (!deleteStudent(participant.id)) return { error: NOT_DELETED };
+  revalidatePath(`/checks/${check.id}`, "layout");
+  redirect(`/checks/${check.id}`);
 }
 
 export async function newLinkAction(participantId: string): Promise<FormState> {

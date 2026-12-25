@@ -23,7 +23,12 @@ const isShown = (question: Question) => (OPEN as readonly string[]).includes(que
 
 type Who = { check: Check; participant: Participant };
 
-function ownQuestion(db: Tx, participant: Participant, questionId: string): Question | null {
+/** From the date the student was told, nothing can be read, added or changed, even if the clean-up has not run yet. */
+export const isGone = (participant: Pick<Participant, "status" | "contentDeletedAt" | "deleteContentAt">, now = Date.now()): boolean =>
+  participant.status === "stopped" || participant.contentDeletedAt !== null || (participant.deleteContentAt !== null && participant.deleteContentAt <= now);
+
+function ownQuestion(db: Tx, participant: Participant, questionId: string, now: number): Question | null {
+  if (isGone(participant, now)) return null;
   const question = db.select().from(questions).where(and(eq(questions.id, questionId), eq(questions.participantId, participant.id))).get();
   return question && isAsked(question) ? question : null;
 }
@@ -96,7 +101,7 @@ function describe(db: Tx, { check, participant }: Who, question: Question, now: 
 export function showQuestion(who: Who, questionId: string, now = Date.now()): { ok: true; question: ShownQuestion } | Fail {
   const { check, participant } = who;
   return getDb().transaction((tx) => {
-    const question = ownQuestion(tx, participant, questionId);
+    const question = ownQuestion(tx, participant, questionId, now);
     if (!question) return MISSING();
     // Asking again gives the same question and the same times, never new ones.
     if (isShown(question)) return { ok: true as const, question: describe(tx, who, question, now) };
@@ -131,7 +136,7 @@ export function showQuestion(who: Who, questionId: string, now = Date.now()): { 
 
 export function startRecording({ check, participant }: Who, questionId: string, now = Date.now()): { ok: true; startedAt: number } | Fail {
   return getDb().transaction((tx) => {
-    const question = ownQuestion(tx, participant, questionId);
+    const question = ownQuestion(tx, participant, questionId, now);
     if (!question || question.shownAt === null) return MISSING();
     if (question.recordStartedAt !== null) return { ok: true as const, startedAt: question.recordStartedAt };
     if (question.status !== "shown" || participant.answerMode !== "audio") return fail(409, "not_open", "This question is not open.");
@@ -167,8 +172,8 @@ export type Committed = { ok: true; answerId: string | null; missed: boolean };
 /** Fixes the answer. This is the moment the time limit applies to, and it can't be changed afterwards. */
 export function commitAnswer({ check, participant }: Who, questionId: string, input: CommitInput, now = Date.now()): Committed | Fail {
   return getDb().transaction((tx): Committed | Fail => {
-    const question = ownQuestion(tx, participant, questionId);
-    if (!question || participant.status === "stopped") return MISSING();
+    const question = ownQuestion(tx, participant, questionId, now);
+    if (!question) return MISSING();
     const existing = tx.select().from(answers).where(eq(answers.questionId, questionId)).get();
 
     if (existing && existing.committedAt !== null) {
@@ -227,7 +232,7 @@ export function commitAnswer({ check, participant }: Who, questionId: string, in
 /** Typed answers are saved while the student writes, so a crash costs at most a few seconds. */
 export function saveDraft({ participant }: Who, questionId: string, text: string, now = Date.now()): { ok: true } | Fail {
   return getDb().transaction((tx) => {
-    const question = ownQuestion(tx, participant, questionId);
+    const question = ownQuestion(tx, participant, questionId, now);
     if (!question) return MISSING();
     if (participant.answerMode !== "typed" || !isShown(question)) return fail(409, "not_open", "This question is not open.");
     if (now > (question.deadlineAt ?? 0)) return fail(409, "too_late", "The time for this question is over.");

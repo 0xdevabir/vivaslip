@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db/client";
 import { answers, participants, questions, reviews, scores, submissions, type Check, type Participant, type Question } from "@/db/schema";
@@ -44,6 +44,7 @@ export function approve(check: Check, participantId?: string): number {
         eq(participants.checkId, check.id),
         eq(participants.status, "awaiting_approval"),
         ne(participants.answerMode, "in_person"),
+        isNull(participants.contentDeletedAt),
         participantId === undefined ? undefined : eq(participants.id, participantId),
       ),
     )
@@ -55,7 +56,7 @@ export function nextToApprove(checkId: string): string | null {
     getDb()
       .select({ id: participants.id })
       .from(participants)
-      .where(and(eq(participants.checkId, checkId), eq(participants.status, "awaiting_approval"), ne(participants.answerMode, "in_person")))
+      .where(and(eq(participants.checkId, checkId), eq(participants.status, "awaiting_approval"), ne(participants.answerMode, "in_person"), isNull(participants.contentDeletedAt)))
       .orderBy(asc(participants.labelKey))
       .get()?.id ?? null
   );

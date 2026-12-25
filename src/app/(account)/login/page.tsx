@@ -7,11 +7,12 @@ import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   if (await currentTeacher()) redirect("/checks");
   return (
     <>
       <h1 className="text-3xl">Log in</h1>
+      {(await searchParams).deleted ? <p className="notice mt-5">Your account and everything in it is deleted.</p> : null}
       <LoginForm />
       {signupAllowed() ? (
         <p className="mt-6">

@@ -3,7 +3,7 @@ export type ReviewAnswer = {
   id: string;
   kind: "audio" | "typed";
   /** waiting: still on the student's device. lost: it never arrived within a day. */
-  state: "ready" | "waiting" | "lost";
+  state: "ready" | "waiting" | "lost" | "deleted";
   typedText: string | null;
   durationMs: number | null;
 };
@@ -25,6 +25,8 @@ export type ReviewPayload = {
   text: string | null;
   notes: string[];
   inPerson: boolean;
+  /** The date the student was told has passed: marks and the comment are all that is left. */
+  deleted: boolean;
   questions: ReviewQuestion[];
   comment: string;
   talk: boolean;

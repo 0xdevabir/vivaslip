@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ActionForm, Field, FormMessage, Submit, Tick } from "@/components/form";
 import { requireTeacher } from "@/lib/access";
-import { savePassword, saveProfile } from "./actions";
+import { deleteAccountAction, savePassword, saveProfile } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -35,6 +35,25 @@ export default async function SettingsPage() {
           <Field name="next" label="New password" hint="At least 10 characters." type="password" autoComplete="new-password" />
           <FormMessage />
           <Submit>Change password</Submit>
+        </ActionForm>
+      </section>
+
+      <section className="sheet mt-6 p-6 sm:p-8">
+        <h2 className="text-xl">Delete your account</h2>
+        <p className="mt-2">
+          Your account goes at once, with every check, every student in them, their work, recordings, scores and your comments. Download the
+          results you need first.
+        </p>
+        <ActionForm
+          action={deleteAccountAction}
+          className="mt-5 space-y-5"
+          confirm="Delete your account and everything in all of your checks? This can't be undone."
+        >
+          <Field name="password" label="Your password" type="password" autoComplete="current-password" />
+          <FormMessage />
+          <Submit busy="Deleting…" className="btn btn-quiet">
+            Delete my account
+          </Submit>
         </ActionForm>
       </section>
     </main>
