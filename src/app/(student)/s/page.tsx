@@ -13,6 +13,7 @@ import { agreeAction } from "../actions";
 import { PrivateLink, Sheet, StopAndDelete } from "./parts";
 import { Session } from "./session";
 import { TypedSession } from "./typed-session";
+import { ClearDevice, Uploads } from "./uploads";
 import { WorkForm } from "./work-form";
 
 export const metadata: Metadata = { title: "Your page" };
@@ -57,6 +58,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
       case "stopped":
         return (
           <Sheet title="You stopped, and your work is deleted">
+            <ClearDevice participantId={participant.id} />
             <p>The text and answers you sent are gone from this server. If you want to take part after all, ask your teacher.</p>
           </Sheet>
         );
@@ -121,14 +123,14 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
       case "submitted": {
         const items = questionList(participant.id);
         const count = items.filter((item) => item.status === "committed" || item.status === "saved").length;
-        const what = `${count} ${count === 1 ? "answer" : "answers"}`;
         return (
           <>
+            <Uploads participantId={participant.id} items={items} />
             <Sheet title={count ? "You are finished" : "This check has ended"}>
               <p>
                 {count === items.length
-                  ? `${teacherName} has your ${what} and will listen to them.`
-                  : `${teacherName} has ${what} to your ${items.length} questions. Ask your teacher about the others. They can give you another question.`}
+                  ? `You answered ${count} of ${items.length} questions. ${teacherName} goes through them next.`
+                  : `You answered ${count} of ${items.length} questions. Ask your teacher about the others. They can give you another question.`}
               </p>
               <p>If your teacher shares feedback, you will find it on this page. Keep your private link until then.</p>
             </Sheet>
@@ -152,7 +154,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
           );
         const times = timesFor(check, participant.timeFactor);
         const typed = participant.answerMode === "typed";
-        const props = { items, thinkMs: times.thinkMs, answerMs: typed ? times.typedMs : times.answerMs };
+        const props = { participantId: participant.id, items, thinkMs: times.thinkMs, answerMs: typed ? times.typedMs : times.answerMs };
         return (
           <>
             {asked ? (
@@ -161,6 +163,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                 something. You can still record your answers if you like.
               </p>
             ) : null}
+            {typed ? null : <Uploads participantId={participant.id} items={items} />}
             {typed ? <TypedSession {...props} /> : <Session {...props} />}
             <div className="around">
               {link}

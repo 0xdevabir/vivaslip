@@ -8,9 +8,11 @@ import { START, reduce } from "@/lib/recorder/machine";
 import type { ShownQuestion } from "@/lib/answers";
 import { askForMicrophone, isLive, keepAwake, record, whyNot, type Take } from "@/lib/recorder/mic";
 import { PROBLEMS, STILL_WAITING, problemFrom } from "@/lib/recorder/problems";
+import { add } from "@/lib/recorder/outbox";
 import { call, callUntilAnswered, sha256 } from "@/lib/recorder/send";
 import { phaseOf } from "@/lib/timing";
 import { AskForAnotherWay } from "./parts";
+import { useOutbox } from "./uploads";
 import { AllDone, Between, useLeaveWarning, useQuestions, type SessionProps } from "./questions";
 
 const TEST_MS = 10_000;
@@ -30,8 +32,9 @@ const later = (ms: number) => performance.now() + ms;
 
 type Step = "test" | "practice" | "questions";
 
-export function Session({ items, thinkMs, answerMs }: SessionProps) {
-  const session = useQuestions(items);
+export function Session({ participantId, items, thinkMs, answerMs }: SessionProps) {
+  const outbox = useOutbox(participantId);
+  const session = useQuestions(items, outbox.results);
   // Someone who has already seen a question doesn't need the test again.
   const [started] = useState(() => items.some((item) => item.status !== "pending"));
   const [state, send] = useReducer(reduce, START);
@@ -44,7 +47,6 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
   const [endsAt, setEndsAt] = useState(0);
   const recorder = useRef<ReturnType<typeof record> | null>(null);
   const live = useRef<MediaStream | null>(null);
-  const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Leaving the page turns the microphone off.
@@ -96,11 +98,10 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
     recorder.current = null;
     send({ type: "taken", bytes: take.blob.size });
     const { id } = question;
-    const input = take.blob.size
-      ? { kind: "audio", sha256: await sha256(take.blob), bytes: take.blob.size, mime: take.mime, durationMs: take.durationMs, reason: take.reason }
-      : { kind: "nothing" };
-    const reply = await callUntilAnswered<{ missed: boolean }>("POST", `/api/student/questions/${id}/commit`, input, () => setOffline(true));
-    setOffline(false);
+    const { blob, mime, durationMs, reason } = take;
+    const reply = blob.size
+      ? await add(participantId, blob, { kind: "audio", sha256: await sha256(blob), bytes: blob.size, mime, durationMs, reason }, id)
+      : await callUntilAnswered<{ missed: boolean }>("POST", `/api/student/questions/${id}/commit`, { kind: "nothing" }, () => {});
     if (!reply.ok) {
       send({ type: "missed" });
       return session.ended(id, "missed", reply.error);
@@ -113,7 +114,7 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
     session.ended(
       id,
       "committed",
-      take.reason === "mic_lost" ? "The microphone stopped. What you said until then has been kept." : "Your answer is recorded.",
+      reason === "mic_lost" ? "The microphone stopped. What you said until then has been kept." : null,
     );
   };
 
@@ -179,6 +180,19 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
 
   if (!session.next) return <AllDone />;
 
+  // After a reload: the answer to the open question is on this device and on its way.
+  const { next } = session;
+  if (!inQuestion && outbox.waiting.some((item) => item.questionId === next.id)) {
+    return (
+      <section className="sheet px-5 py-6 sm:px-8 sm:py-8" role="status">
+        <h2 className="text-2xl">Your last answer is being sent</h2>
+        <p className="mt-3">
+          {outbox.offline ? "You're offline. Your answer is stored on this device, and we keep trying to send it." : "It was stored on this device. This takes a moment."}
+        </p>
+      </section>
+    );
+  }
+
   if (state.at === "idle" || state.at === "asking") {
     return (
       <section className="sheet px-5 py-6 sm:px-8 sm:py-8">
@@ -191,7 +205,7 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
               : `Next is question ${session.number} of ${session.items.length}. Turn your microphone on first. No time runs until you choose to see the question.`}
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" className="btn" disabled={state.at === "asking"} onClick={() => void connect()}>
+          <button type="button" className="btn" disabled={state.at === "asking" || !outbox.loaded} onClick={() => void connect()}>
             {state.at === "asking" ? "Waiting for your permission…" : started ? "Turn on my microphone" : "Test my microphone"}
           </button>
           <AskForAnotherWay>I can&apos;t record</AskForAnotherWay>
@@ -327,7 +341,11 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
           <Timer key={`speak ${question.id}`} endsAt={endsAt} totalMs={question.answerMs} label="Recording" recording onEnd={() => finish("time_up")} />
         ) : (
           <p className="px-5 pt-5 font-semibold sm:px-8" role="status">
-            {offline ? "You're offline. Keep this page open. We keep trying to send your answer." : "Sending your answer…"}
+            {!outbox.offline
+              ? "Sending your answer…"
+              : outbox.memoryOnly
+                ? "You're offline. Keep this page open. We keep trying to send your answer."
+                : "You're offline. Your answer is stored on this device, and we keep trying to send it."}
           </p>
         )}
         <div className="px-5 pb-7 pt-5 sm:px-8 sm:pb-9">
@@ -348,7 +366,6 @@ export function Session({ items, thinkMs, answerMs }: SessionProps) {
     );
   }
 
-  const { next } = session;
   return (
     <Between
       number={session.number}

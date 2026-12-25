@@ -7,17 +7,18 @@ import { call } from "@/lib/recorder/send";
 import { inWords } from "@/lib/timing";
 
 export type Item = { id: string; status: "pending" | "shown" | "recording" | "committed" | "saved" | "missed" | "replaced" };
-export type SessionProps = { items: Item[]; thinkMs: number; answerMs: number };
+export type SessionProps = { participantId: string; items: Item[]; thinkMs: number; answerMs: number };
 
 const OPEN = ["shown", "recording"];
 
 /** The list of questions, by id and state only. The wording comes from the server, one question at a time. */
-export function useQuestions(first: Item[]) {
+export function useQuestions(first: Item[], results: Record<string, "committed" | "saved" | "missed"> = {}) {
   const router = useRouter();
-  const [items, setItems] = useState(first);
+  const [local, setItems] = useState(first);
   const [question, setQuestion] = useState<ShownQuestion | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
+  const items = local.map((item) => ({ ...item, status: results[item.id] ?? item.status }));
   const index = items.findIndex((item) => item.status === "pending" || OPEN.includes(item.status));
   const next = items[index] ?? null;
 
