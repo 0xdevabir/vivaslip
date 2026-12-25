@@ -419,7 +419,7 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 - [x] **F6 Microphone test and recorder.** Sections 6.1-6.3 with a practice question; nothing uploaded. *Tests: format choice for faked Chrome, Firefox, old Safari and none; each error message; the reducer.*
 - [x] **F7 Timed questions.** Section 5: show, record-start, commit, typed answers with draft saving every 5 s, server deadline. The last saved draft counts when time runs out. *Tests: timing table, two shows at once, second commit, wording absent before show.*
 - [x] **F8 Upload and private playback.** Sections 6.4-6.6. *Tests: too big while streaming, wrong hash, wrong first bytes, repeat upload, another teacher 404, signed out 401, past date 410; reload with a waiting upload finishes.*
-- [ ] **F9 Review desk.** Section 8. *Tests: key map, keys off in text fields, score saving, queue order, median.*
+- [x] **F9 Review desk.** Section 8. *Tests: key map, keys off in text fields, score saving, queue order, median.*
 - [ ] **F10 Approve and change questions.** Approve one or all, edit, choose another sentence, swap, own question, give another question. *Tests: cannot change a shown question, replacement flow.*
 - [ ] **F11 Another way to answer.** Request without reason, typed, extra time, in person. *Tests: factors change times; in-person marking works without audio.*
 - [ ] **F12 Class list and draw.** Section 9 and link CSV. *Tests: the vector, refusal after a start, earlier draws kept.*

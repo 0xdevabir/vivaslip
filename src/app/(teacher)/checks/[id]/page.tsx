@@ -5,8 +5,10 @@ import { Cover } from "@/components/cover";
 import { ActionForm, FormMessage, Submit, Tick } from "@/components/form";
 import { LocalTime } from "@/components/local-time";
 import { ownCheck } from "@/lib/access";
+import { settle } from "@/lib/answers";
 import { DAY, checkState, hasPreview } from "@/lib/checks";
 import { appUrl } from "@/lib/env";
+import { reviewCounts, reviewQueue } from "@/lib/review";
 import { closeCheckAction, openCheckAction } from "../actions";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -18,6 +20,9 @@ const STATE = { draft: "Draft, not open yet", open: "Open", closed: "Closed" } a
 export default async function CheckPage({ params }: { params: Promise<{ id: string }> }) {
   const { check } = await ownCheck((await params).id);
   const state = checkState(check);
+  if (state !== "draft") settle({ checkId: check.id });
+  const waiting = reviewQueue(check.id).length;
+  const { finished, marked } = reviewCounts(check.id);
   const link = `${appUrl()}/c/${check.code}`;
 
   return (
@@ -50,6 +55,11 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
       />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
         <div className="flex flex-wrap items-center gap-3">
+          {waiting ? (
+            <Link href={`/checks/${check.id}/review`} className="btn">
+              Mark {waiting} {waiting === 1 ? "student" : "students"}
+            </Link>
+          ) : null}
           <Link href={`/checks/${check.id}/edit`} className="btn btn-quiet">
             {state === "draft" ? "Settings and questions" : "Settings and close date"}
           </Link>
@@ -64,6 +74,14 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
             </ActionForm>
           ) : null}
         </div>
+
+        {state === "draft" ? null : (
+          <p className="mt-5">
+            {finished
+              ? `${finished} ${finished === 1 ? "student has" : "students have"} finished. You have marked ${marked}.`
+              : "Nobody has finished yet. When a student does, you can mark them from here."}
+          </p>
+        )}
 
         {state === "draft" ? (
           <section className="sheet mt-8 max-w-3xl p-6 sm:p-8" aria-labelledby="open-title">

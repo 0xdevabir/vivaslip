@@ -6,7 +6,7 @@ import type { ShownQuestion } from "@/lib/answers";
 import { call } from "@/lib/recorder/send";
 import { inWords } from "@/lib/timing";
 
-export type Item = { id: string; status: "pending" | "shown" | "recording" | "committed" | "saved" | "missed" | "replaced" };
+export type Item = { id: string; status: "pending" | "shown" | "recording" | "committed" | "saved" | "missed" };
 export type SessionProps = { participantId: string; items: Item[]; thinkMs: number; answerMs: number };
 
 const OPEN = ["shown", "recording"];
