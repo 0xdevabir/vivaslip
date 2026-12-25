@@ -88,12 +88,12 @@ export function Desk({ check, start, single, finished, marked, rubric, rate: sav
       <div className="border-b border-rule bg-book-tint px-5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <div className="min-w-0 flex-1 basis-56">
-            <p className="text-[0.9375rem]">
+            <p className="flex flex-wrap items-center gap-x-1.5 text-[0.9375rem]">
               <Link href={back} className="inline-flex min-h-8 items-center [overflow-wrap:anywhere] pointer-coarse:min-h-11">
                 {check.demo ? "Demo: " : ""}
                 {check.title}
               </Link>
-              {check.demo ? <span className="text-soft"> The recordings are tones, not voices.</span> : null}
+              {check.demo ? <span className="text-soft">The recordings are tones, not voices.</span> : null}
             </p>
             <h1 className="text-2xl [overflow-wrap:anywhere]" id="student">
               {current ? current.label : "Review desk"}
