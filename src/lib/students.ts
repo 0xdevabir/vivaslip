@@ -152,6 +152,7 @@ export function submitWork(check: Check, participant: Participant, raw: string, 
     prompt: check.promptText,
     templates: readTemplates(check),
   });
+  if (participant.answerMode === "in_person") return "Your teacher will ask you the questions in person, so there is nothing to send.";
   return getDb().transaction((tx) => {
     const changed = tx
       .update(participants)

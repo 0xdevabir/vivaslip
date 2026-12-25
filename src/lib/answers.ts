@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db/client";
 import { answers, checks, participants, questions, submissions, type Answer, type Check, type Participant, type Question } from "@/db/schema";
@@ -292,6 +292,8 @@ export function settle(scope: { checkId?: string; participantId?: string } = {},
       .where(
         and(
           eq(participants.status, "in_progress"),
+          // A talk ends when the teacher says so, not with the check.
+          ne(participants.answerMode, "in_person"),
           sql`(${checks.status} = 'closed' or ${checks.closesAt} <= ${now})`,
           sql`not exists (select 1 from questions q where q.participant_id = ${participants.id} and q.status in ('shown','recording'))`,
           mine,

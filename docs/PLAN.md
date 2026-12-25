@@ -421,7 +421,7 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 - [x] **F8 Upload and private playback.** Sections 6.4-6.6. *Tests: too big while streaming, wrong hash, wrong first bytes, repeat upload, another teacher 404, signed out 401, past date 410; reload with a waiting upload finishes.*
 - [x] **F9 Review desk.** Section 8. *Tests: key map, keys off in text fields, score saving, queue order, median.*
 - [x] **F10 Approve and change questions.** Approve one or all, edit, choose another sentence, swap, own question, give another question. *Tests: cannot change a shown question, replacement flow.*
-- [ ] **F11 Another way to answer.** Request without reason, typed, extra time, in person. *Tests: factors change times; in-person marking works without audio.*
+- [x] **F11 Another way to answer.** Request without reason, typed, extra time, in person. *Tests: factors change times; in-person marking works without audio.*
 - [ ] **F12 Class list and draw.** Section 9 and link CSV. *Tests: the vector, refusal after a start, earlier draws kept.*
 - [ ] **F13 Results.** Overview, CSV, release, student feedback page. *Tests: formula-safe cells (`= + - @`, tab, CR), nothing visible before release.*
 - [ ] **F14 Deletion.** Section 10, delete student, check and account, `/schools` page. *Tests in section 10.*

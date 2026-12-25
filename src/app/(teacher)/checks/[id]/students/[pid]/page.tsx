@@ -13,9 +13,10 @@ import { settle } from "@/lib/answers";
 import { canChange, canGiveAnother, sentenceChoices, studentDetail } from "@/lib/changes";
 import { isOpen } from "@/lib/checks";
 import { studentLink } from "@/lib/student-links";
-import { statusWords } from "@/lib/words";
+import { isAsking, otherWayWords, statusWords } from "@/lib/words";
 import { anotherAction, approveAction, newLinkAction } from "./actions";
 import { ChangeQuestion } from "./change-question";
+import { OtherWayForm } from "./other-way";
 
 type Props = { params: Promise<{ id: string; pid: string }> };
 
@@ -42,7 +43,26 @@ export default async function StudentDetailPage({ params }: Props) {
   const choices = text === null || !asked.some((q) => canChange(participant, q)) ? [] : sentenceChoices(check, text);
   const sentence = (q: { passageStart: number | null; passageEnd: number | null }) =>
     text !== null && q.passageStart !== null && q.passageEnd !== null ? text.slice(q.passageStart, q.passageEnd) : null;
-  const waiting = participant.status === "awaiting_approval";
+  const asking = isAsking(participant);
+  const inPerson = participant.answerMode === "in_person" && participant.status !== "stopped";
+  const waiting = participant.status === "awaiting_approval" && !inPerson;
+  const canChoose = ["invited", "awaiting_approval", "ready", "in_progress"].includes(participant.status) && participant.contentDeletedAt === null;
+  const theirWay = otherWayWords(participant);
+  const ways = canChoose ? (
+    <section className={asking ? "sheet mb-10 p-5 sm:p-6" : "mt-10 border-t border-rule pt-6"} aria-labelledby="way-title">
+      <h2 id="way-title" className="text-xl">
+        {asking ? "This student asks for another way to answer" : "How this student answers"}
+      </h2>
+      {asking ? <p className="mt-2">The student was not asked for a reason, and doesn&apos;t have to give one.</p> : null}
+      {isOpen(check) ? null : (
+        <p className="mt-2">
+          The check is closed, so only a talk in person is possible now. For the other ways, first{" "}
+          <Link href={`/checks/${check.id}/edit`}>set a later closing date</Link>.
+        </p>
+      )}
+      <OtherWayForm key={`${participant.answerMode} ${participant.timeFactor}`} participantId={pid} mode={participant.answerMode} factor={participant.timeFactor} />
+    </section>
+  ) : null;
 
   return (
     <>
@@ -52,6 +72,7 @@ export default async function StudentDetailPage({ params }: Props) {
         lines={[
           { name: "Check", value: <Link href={`/checks/${check.id}`}>{check.title}</Link> },
           { name: "Status", value: statusWords(participant, marked) },
+          ...(theirWay && !inPerson ? [{ name: "Answers", value: theirWay }] : []),
           ...(participant.deleteContentAt === null || participant.contentDeletedAt !== null
             ? []
             : [{ name: "Deletes work", value: <LocalTime ms={participant.deleteContentAt} /> }]),
@@ -59,6 +80,15 @@ export default async function StudentDetailPage({ params }: Props) {
       />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
         <div className="max-w-3xl">
+        {asking ? ways : null}
+        {inPerson && participant.status !== "submitted" ? (
+          <div className="notice mb-8 flex flex-wrap items-center justify-between gap-4">
+            <p className="min-w-0 flex-1 basis-64">You ask the questions yourself, in a talk. The marking page shows them one by one.</p>
+            <Link href={`/checks/${check.id}/review?student=${pid}`} className="btn">
+              Ask and mark in person
+            </Link>
+          </div>
+        ) : null}
         {waiting ? (
           <div className="notice mb-8 flex flex-wrap items-center justify-between gap-4">
             <p className="min-w-0 flex-1 basis-64">The student is waiting. Read the questions, change what you like, then let the student see them.</p>
@@ -82,7 +112,8 @@ export default async function StudentDetailPage({ params }: Props) {
               {asked.map((q, i) => (
                 <li key={q.id} className="sheet p-5 sm:p-6">
                   <p className="text-[0.9375rem] text-soft">
-                    Question {i + 1}, {STATUS[q.status].toLowerCase()}
+                    Question {i + 1}
+                    {inPerson && q.status === "pending" ? "" : `, ${STATUS[q.status].toLowerCase()}`}
                     {q.edited ? ", changed by you" : ""}
                   </p>
                   {sentence(q) ? (
@@ -147,6 +178,8 @@ export default async function StudentDetailPage({ params }: Props) {
             </ul>
           </section>
         ) : null}
+
+        {asking ? null : ways}
 
         {participant.status === "stopped" || participant.contentDeletedAt !== null ? null : (
           <section className="mt-10 border-t border-rule pt-6" aria-labelledby="link-title">

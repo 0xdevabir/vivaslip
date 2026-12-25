@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ownParticipant, requireTeacher, findOwnQuestion } from "@/lib/access";
 import { approve, changeWording, chooseSentence, giveAnother, newLink, nextToApprove, swapWithReserve, wordingField } from "@/lib/changes";
 import type { FormState } from "@/lib/form";
+import { otherWayInput, setOtherWay } from "@/lib/other-way";
 
 const MISSING: FormState = { error: "This question is not there any more. Reload the page." };
 
@@ -50,4 +51,13 @@ export async function newLinkAction(participantId: string): Promise<FormState> {
   newLink(participant);
   revalidatePath(`/checks/${check.id}/students/${participantId}`);
   return { ok: "The old link has stopped working. Send the student the new one." };
+}
+
+export async function otherWayAction(participantId: string, _previous: FormState, data: FormData): Promise<FormState> {
+  const { check, participant } = await ownParticipant(participantId);
+  const input = otherWayInput.safeParse({ mode: data.get("mode"), factor: data.get("factor") ?? 1 });
+  if (!input.success) return { error: "Choose one of the ways to answer." };
+  const problem = setOtherWay({ check, participant }, input.data);
+  revalidatePath(`/checks/${check.id}`, "layout");
+  return problem ? { error: problem } : { ok: "Saved. The student sees it on their page." };
 }

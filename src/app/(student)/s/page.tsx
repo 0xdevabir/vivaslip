@@ -9,8 +9,9 @@ import { isOpen } from "@/lib/checks";
 import { studentLink } from "@/lib/student-links";
 import { timesFor } from "@/lib/timing";
 import { MAX_CHARACTERS, WORDS, noticeFacts } from "@/lib/students";
+import { isAsking } from "@/lib/words";
 import { agreeAction } from "../actions";
-import { PrivateLink, Sheet, StopAndDelete } from "./parts";
+import { AskForAnotherWay, PrivateLink, Sheet, StopAndDelete } from "./parts";
 import { Session } from "./session";
 import { TypedSession } from "./typed-session";
 import { ClearDevice, Uploads } from "./uploads";
@@ -44,7 +45,21 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
 
   const { check, participant, teacherName } = student;
   const open = isOpen(check);
-  const asked = participant.otherWayRequestedAt !== null && participant.answerMode === "audio" && participant.timeFactor === 1;
+  const asked = isAsking(participant);
+  const typed = participant.answerMode === "typed";
+  const talk = (
+    <Sheet title="You will talk with your teacher">
+      <p>{teacherName} will ask you the questions in person. There is nothing to record or send here.</p>
+    </Sheet>
+  );
+  const longer = participant.timeFactor === 1 ? "" : `${participant.timeFactor} times the usual time`;
+  const chosen =
+    participant.answerMode === "in_person" || (!longer && !typed) || (typed && !longer && check.allowTypedForAll) ? null : (
+      <p className="notice mb-6">
+        {typed ? `You type your answers instead of recording them${longer ? `, with ${longer}` : ""}.` : `You have ${longer} to think and answer.`}{" "}
+        {teacherName} chose this for you.
+      </p>
+    );
   const link = <PrivateLink link={studentLink(participant)} />;
 
   const body = () => {
@@ -63,16 +78,11 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
           </Sheet>
         );
       case "invited":
+        if (participant.answerMode === "in_person") return talk;
         if (!open)
           return (
             <Sheet title="This check has closed">
               <p>Nothing new can be sent. Ask {teacherName} if you still want to take part.</p>
-            </Sheet>
-          );
-        if (participant.answerMode === "in_person")
-          return (
-            <Sheet title="You will talk with your teacher">
-              <p>{teacherName} will ask you the questions in person. There is nothing to record or send here.</p>
             </Sheet>
           );
         if (participant.agreedAt === null)
@@ -85,11 +95,13 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                       {teacherName} can see that you need another way to answer. We didn&apos;t ask why. When they have
                       chosen something, it appears on this page, so come back with your private link.
                     </p>
-                    <p>Changed your mind? You can still agree below and record your answers.</p>
+                    <p>Changed your mind? You can still agree below and {typed ? "type" : "record"} your answers.</p>
                   </Sheet>
                   {link}
                 </div>
-              ) : null}
+              ) : (
+                chosen
+              )}
               <Notice
                 action={agreeAction}
                 facts={noticeFacts(check, participant)}
@@ -97,17 +109,19 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                 contact={check.contact}
                 labelKind={check.labelKind}
                 askLabel={false}
-                asked={participant.otherWayRequestedAt !== null}
+                asked={asked}
               />
             </>
           );
         return (
           <>
+            {chosen}
             <WorkForm min={WORDS.min} max={WORDS.max} maxCharacters={MAX_CHARACTERS} />
             <StopAndDelete label={participant.label} />
           </>
         );
       case "awaiting_approval":
+        if (participant.answerMode === "in_person") return talk;
         return (
           <>
             <Sheet title="Your teacher is checking your questions">
@@ -121,6 +135,16 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
           </>
         );
       case "submitted": {
+        if (participant.answerMode === "in_person")
+          return (
+            <>
+              <Sheet title="You are finished">
+                <p>{teacherName} has asked you the questions in person.</p>
+                <p>If your teacher shares feedback, you will find it on this page. Keep your private link until then.</p>
+              </Sheet>
+              {link}
+            </>
+          );
         const items = questionList(participant.id);
         const count = items.filter((item) => item.status === "committed" || item.status === "saved").length;
         return (
@@ -139,13 +163,8 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
         );
       }
       default: {
+        if (participant.answerMode === "in_person") return talk;
         const items = questionList(participant.id);
-        if (participant.answerMode === "in_person")
-          return (
-            <Sheet title="You will talk with your teacher">
-              <p>{teacherName} will ask you the questions in person. There is nothing to record or send here.</p>
-            </Sheet>
-          );
         if (!open && !items.some((item) => item.status === "shown" || item.status === "recording"))
           return (
             <Sheet title="This check has closed">
@@ -153,20 +172,26 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
             </Sheet>
           );
         const times = timesFor(check, participant.timeFactor);
-        const typed = participant.answerMode === "typed";
         const props = { participantId: participant.id, items, thinkMs: times.thinkMs, answerMs: typed ? times.typedMs : times.answerMs };
         return (
           <>
             {asked ? (
               <p className="notice mb-6">
                 {teacherName} can see that you need another way to answer. It appears on this page when they have chosen
-                something. You can still record your answers if you like.
+                something. You can still {typed ? "type" : "record"} your answers if you like.
               </p>
-            ) : null}
+            ) : (
+              chosen
+            )}
             {typed ? null : <Uploads participantId={participant.id} items={items} />}
             {typed ? <TypedSession {...props} /> : <Session {...props} />}
             <div className="around">
               {link}
+              {typed && !asked ? (
+                <div className="mt-6">
+                  <AskForAnotherWay>I can&apos;t type my answers</AskForAnotherWay>
+                </div>
+              ) : null}
               <StopAndDelete label={participant.label} />
             </div>
           </>
