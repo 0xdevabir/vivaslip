@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-page: #f2f5f8;
+  --color-sheet: #ffffff;
+  --color-ink: #14202e;
+  --color-soft: #4a5a6b;
+  --color-book: #1d4c7a;
+  --color-book-dark: #143858;
+  --color-book-tint: #e4ecf4;
+  --color-rule: #b9c8d6;
+  --color-mark: #ffe561;
+  --color-rec: #c2261c;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
+
+  --text-question: clamp(1.375rem, 1.15rem + 1vw, 1.75rem);
+  --text-question--line-height: 1.32;
+
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 106.25%;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 650;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    color: var(--color-book);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+  button,
+  summary,
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-book);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-book);
+    color: var(--color-sheet);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 1.5px solid var(--color-book);
+    background: var(--color-book);
+    color: var(--color-sheet);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    line-height: 1.2;
+  }
+  .btn:hover {
+    background: var(--color-book-dark);
+    border-color: var(--color-book-dark);
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    background: var(--color-book-tint);
+    border-color: var(--color-rule);
+    color: var(--color-soft);
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-quiet {
+    background: var(--color-sheet);
+    color: var(--color-book);
+  }
+  .btn-quiet:hover {
+    background: var(--color-book-tint);
+    border-color: var(--color-book);
+  }
+  .btn-small {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9375rem;
+  }
+  @media (pointer: coarse) {
+    .btn-small {
+      min-height: 2.75rem;
+    }
+  }
+  .btn-text {
+    min-height: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--color-book);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .btn-text:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-soft);
+    background: var(--color-sheet);
+    color: var(--color-ink);
+  }
+  .input:focus-visible {
+    outline-offset: 0;
+  }
+  .input[aria-invalid="true"] {
+    border-width: 2px;
+    border-color: var(--color-ink);
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.125rem;
+    accent-color: var(--color-book);
+    flex: none;
+  }
+
+  /* The cover of the blue book, with its pasted label. */
+  .cover {
+    background: var(--color-book);
+    color: var(--color-sheet);
+  }
+  .cover :focus-visible {
+    outline-color: var(--color-mark);
+  }
+  .cover-label {
+    background: var(--color-sheet);
+    color: var(--color-ink);
+    border: 1px solid var(--color-sheet);
+    outline: 1px solid var(--color-book);
+    outline-offset: -7px;
+    padding: 1.5rem;
+  }
+  .cover-label :focus-visible {
+    outline-color: var(--color-book);
+  }
+  .cover-line {
+    border-bottom: 1px solid var(--color-rule);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    padding: 0.35rem 0 0.25rem;
+  }
+  .cover-line dt {
+    color: var(--color-soft);
+    font-size: 0.9375rem;
+    min-width: 6.5rem;
+  }
+  .cover-line dd {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sheet {
+    background: var(--color-sheet);
+    border: 1px solid var(--color-rule);
+  }
+
+  /* Student writing on ruled lines. Line height and rule spacing must stay equal. */
+  .ruled {
+    --line: 2rem;
+    font-family: var(--font-serif);
+    line-height: var(--line);
+    background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--color-book-tint) 0);
+    background-size: 100% var(--line);
+    background-attachment: local;
+    overflow-wrap: anywhere;
+  }
+  .writing {
+    white-space: pre-wrap;
+  }
+
+  /* One mark for the active passage, everywhere in the product. */
+  .marked {
+    color: inherit;
+    background-color: transparent;
+    background-image: linear-gradient(101deg, transparent 0.15em, var(--color-mark) 0.3em, var(--color-mark) calc(100% - 0.25em), transparent calc(100% - 0.1em));
+    background-repeat: no-repeat;
+    background-size: 100% 78%;
+    background-position: 0 60%;
+    padding: 0 0.2em;
+    margin: 0 -0.2em;
+  }
+  .marked-sweep {
+    animation: sweep 300ms ease-out both;
+  }
+  @keyframes sweep {
+    from {
+      background-size: 0% 78%;
+    }
+    to {
+      background-size: 100% 78%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marked-sweep {
+      animation: none;
+    }
+    .btn:active {
+      transform: none;
+    }
+  }
+
+  .notice {
+    border-left: 4px solid var(--color-book);
+    background: var(--color-book-tint);
+    padding: 0.75rem 1rem;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
