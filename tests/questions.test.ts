@@ -142,6 +142,42 @@ describe("details", () => {
     expect(classify("Rates fell quickly (Lee et al., 2020).").type).toBe("evidence");
   });
 
+  it.each([
+    "However, most doctors still believed that disease was carried by bad air rather than by water.",
+    "The council should plant new woodland, although walls protect houses sooner.",
+    "The first clinic taught students, whereas the second trained midwives.",
+    "Even though the washing worked, his colleagues refused it.",
+    "Unlike the first clinic, the second trained midwives.",
+    "Despite the fines, most parents in the town refused.",
+    "In contrast to the first ward, the second had few deaths.",
+    "The law was popular in London; however, it was hated in Leicester.",
+    "On the one hand the law saved children, and on the other it angered their parents.",
+  ])("sees a contrast: %s", (sentence) => expect(classify(sentence).type).toBe("contrast"));
+
+  it.each([
+    ["However, he could not explain what the washing removed, and he was slow to publish his results.", "general"],
+    ["However, the diagram has only three groups of deaths, and it leaves out how many soldiers were in the hospital each month.", "general"],
+    ["However, the town did not simply ignore the disease, since it reported cases quickly and kept patients apart from others.", "general"],
+    ["However much it rained, the bridge stayed open.", "general"],
+    ["Nevertheless, the parents went on marching.", "general"],
+    ["On the other hand, the river was full of fish.", "general"],
+    ["In contrast, the second clinic had few deaths.", "general"],
+    ["Despite this, the hospital stayed open.", "general"],
+    ["The second clinic had few deaths, though.", "general"],
+    ["The crowd moved as though it had one mind.", "general"],
+    ["However, the council should have acted sooner.", "judgement"],
+    ["However, the census counted fewer houses.", "evidence"],
+  ])("does not see a contrast: %s", (sentence, type) => expect(classify(sentence).type).toBe(type));
+
+  it.each([
+    ["Her coloured diagram, printed in 1858, was made for readers who would never study a table of numbers.", "general"],
+    ["He left home to study medicine in Vienna.", "general"],
+    ["They survey the river each spring.", "general"],
+    ["A later study counted the deaths in both wards.", "evidence"],
+    ["The survey reached forty homes.", "evidence"],
+    ["Light changed the height of the plants in your experiment.", "evidence"],
+  ])("tells a study from the verb: %s", (sentence, type) => expect(classify(sentence).type).toBe(type));
+
   it("does not read $ patterns in a student's words", () => {
     const text = "Dollar$& refers to a made up brand that sells kitchen goods across several northern regions.";
     expect(generate(text, { count: 1, seed: 0 }).main[0]?.text).toContain("“dollar$&”");

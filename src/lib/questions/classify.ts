@@ -24,11 +24,21 @@ const DEFINITIONS = [
 ];
 const CAUSE =
   /\b(?:because|therefore|consequently|as a result|due to|leads? to|led to|causes?|caused|results? in|resulted in)\b/i;
-const CONTRAST =
-  /\b(?:however|although|though|whereas|unlike|despite|in contrast|on the other hand|nevertheless|rather than)\b/i;
+/**
+ * Both sides must be in the sentence, because the question asks about the two things in it. "However, …",
+ * "…, though." and "Despite this, …" point back to an earlier sentence, so they do not count.
+ */
+const CONTRAST = [
+  /\b(?:although|(?<!\bas\s)though(?=\s)|whereas|rather than)\b/i,
+  /\b(?:unlike|despite|in contrast (?:to|with))\b(?!\s+(?:this|that|these|those|it|them)\s*,)/i,
+  /;\s*(?:however|nevertheless|in contrast|on the other hand)\b/i,
+  /\bon (?:the )?one hand\b.*\bon the other\b/is,
+];
 const EVIDENCE = [
   /\baccording to\b/i,
-  /\b(?:study|studies|survey|data|statistics|experiment|researchers?|census)\b/i,
+  /\b(?:studies|data|statistics|researchers?|census)\b/i,
+  // Not the verb, as in "readers who would never study a table".
+  /(?<!\b(?:to|will|would|can|could|may|might|must|should|not|never|who|i|we|you|they)\s+)\b(?:study|survey|experiment)\b/i,
   /\d\s*(?:%|percent\b|per cent\b)/i,
   /\(\p{Lu}[\p{L}'’-]+(?:\s+et al\.?|\s+(?:and|&)\s+\p{Lu}[\p{L}'’-]+)?,?\s+\d{4}[a-z]?\)/u,
 ];
@@ -60,7 +70,7 @@ export function classify(sentence: string): { type: PassageType; term: string | 
   const term = definitionTerm(sentence);
   if (term) return { type: "definition", term };
   if (CAUSE.test(sentence)) return { type: "cause", term: null };
-  if (CONTRAST.test(sentence)) return { type: "contrast", term: null };
+  if (CONTRAST.some((pattern) => pattern.test(sentence))) return { type: "contrast", term: null };
   if (EVIDENCE.some((pattern) => pattern.test(sentence))) return { type: "evidence", term: null };
   if (JUDGEMENT.test(sentence)) return { type: "judgement", term: null };
   return { type: "general", term: null };

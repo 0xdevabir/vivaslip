@@ -96,8 +96,8 @@ First match wins, in this order, ignoring case (`\|` in the table is a plain `|`
 | method | 30 | `\b(?:i\|we)\s+(?:then\s+\|also\s+\|first\s+)?(?:used\|measured\|collected\|interviewed\|chose\|selected\|calculated\|tested\|compared\|surveyed\|recorded\|sampled\|coded\|built\|designed)\b` |
 | definition | 22 | `\b(?:is\|are\|can be\|was)\s+(?:usually\s+\|often\s+)?defined as\b`, `\brefers? to\b`, `\b(?:is\|are)\s+known as\b`, `\bmeans that\b` |
 | cause | 30 | `\b(?:because\|therefore\|consequently\|as a result\|due to\|leads? to\|led to\|causes?\|caused\|results? in\|resulted in)\b` |
-| contrast | 26 | `\b(?:however\|although\|though\|whereas\|unlike\|despite\|in contrast\|on the other hand\|nevertheless\|rather than)\b` |
-| evidence | 24 | `\baccording to\b`; `\b(?:study\|studies\|survey\|data\|statistics\|experiment\|researchers?\|census)\b`; a number followed by `%`, `percent` or `per cent`; an author-year citation such as `(Snow, 1855)` or `(Lee et al., 2020)` |
+| contrast | 26 | both sides must be in the sentence: `although`, `whereas`, `rather than`, `though` with words after it (not `as though`), `unlike`, `despite` or `in contrast to/with` (not `Despite this,`), `on the one hand` with `on the other`, or `however`, `nevertheless`, `in contrast` or `on the other hand` straight after a semicolon |
+| evidence | 24 | `\baccording to\b`; `\b(?:studies\|data\|statistics\|researchers?\|census)\b`; `study`, `survey` or `experiment`, but not straight after a word that makes it a verb (`to`, `would`, `never`, `they`); a number followed by `%`, `percent` or `per cent`; an author-year citation such as `(Snow, 1855)` or `(Lee et al., 2020)` |
 | judgement | 24 | `\b(?:should\|must\|ought to\|shows?\|showed\|suggests?\|demonstrates?\|proves?\|argues?\|clearly\|the best\|the worst\|the most\|more important\|failed\|succeeded\|justified\|unfair\|fair)\b` |
 | general | 8 | anything else |
 
@@ -456,6 +456,7 @@ Create the repo first (developer rules). One feature = one commit and one push. 
 - A student whose work has been deleted leaves the marking queue.
 - The demo class is a check with a class list, so no real student can enter it with a code.
 - The repository is public.
+- The contrast rule is stricter than in the prototype. A sentence that opens with "However," points back to the sentence before, so asking which two things it sets against each other made no sense. It now falls through to the later rules. The verbs in "never study a table" and "to survey" no longer count as evidence. The results in 4.7 are unchanged. The rules look at words, not meaning, so a question can still miss its sentence.
 
 ## 14. Open assumptions
 
