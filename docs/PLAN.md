@@ -412,7 +412,7 @@ The check page explains the draw in one sentence and lets the teacher copy the r
 Create the repo first (developer rules). One feature = one commit and one push. Each needs typecheck, lint, tests, and loading, empty and error states.
 
 - [x] **F1 Base.** Next app on port 3104, tokens and fonts, database with first migration, headers, `/api/health`, `.env.example`, scripts. *Done when a clean clone runs with `pnpm install && pnpm dev`.*
-- [ ] **F2 Question generator.** Section 4 as a pure library. *Done when every case in 4.7 passes.*
+- [x] **F2 Question generator.** Section 4 as a pure library. *Done when every case in 4.7 passes.*
 - [ ] **F3 Teacher accounts.** Sign up, log in, log out, settings, password change, `reset-password` script, access helpers. *Tests: hashing, session end, login limit, 404 across teachers.*
 - [ ] **F4 Create a check.** Settings, marking estimate, templates, live preview, permission statements, open and close, link and code. *Tests: template checks, cannot open without preview and statements, estimate 165 s for defaults.*
 - [ ] **F5 Student entry.** Notice, label, paste or `.docx`/`.txt` in the browser, saved text, questions made in the same transaction, private link, stop and delete. *Tests: nothing saved without agreement, word limits, double label, token check, closed check.*
