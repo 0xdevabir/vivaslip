@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Passage } from "@/components/passage";
+import { useStartOfScreen } from "@/components/start-of-screen";
 import { Timer } from "@/components/timer";
 import { call, callUntilAnswered } from "@/lib/recorder/send";
 import { phaseOf } from "@/lib/timing";
@@ -36,6 +37,7 @@ export function TypedSession({ items, thinkMs, answerMs }: SessionProps) {
   };
 
   const id = question?.id;
+  useStartOfScreen(`${id ? "question" : "next"} ${session.next?.id}`);
   useEffect(() => {
     if (!id) return;
     document.querySelector<HTMLElement>("[data-question]")?.focus();

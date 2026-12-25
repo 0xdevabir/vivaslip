@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { Notice } from "@/components/notice";
+import { StartOfScreen } from "@/components/start-of-screen";
 import { StudentPage } from "@/components/student-page";
 import { currentStudent } from "@/lib/access";
 import { isGone, questionList, settle } from "@/lib/answers";
@@ -236,6 +237,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
         { name: open ? "Closes" : "Closed", value: <LocalTime ms={check.closesAt} time /> },
       ]}
     >
+      <StartOfScreen screen={participant.status === "in_progress" ? "ready" : `${participant.status} ${participant.agreedAt !== null}`} />
       {body()}
     </StudentPage>
   );

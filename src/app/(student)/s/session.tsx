@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { LevelMeter } from "@/components/level-meter";
 import { Passage } from "@/components/passage";
+import { useStartOfScreen } from "@/components/start-of-screen";
 import { Timer } from "@/components/timer";
 import { START, reduce } from "@/lib/recorder/machine";
 import type { ShownQuestion } from "@/lib/answers";
@@ -52,6 +53,14 @@ export function Session({ participantId, items, thinkMs, answerMs }: SessionProp
   // Leaving the page turns the microphone off.
   useEffect(() => () => live.current?.getTracks().forEach((track) => track.stop()), []);
   useEffect(() => () => void (playback && URL.revokeObjectURL(playback)), [playback]);
+  // Before the focus below, so that the question can still be brought into view on a small screen.
+  useStartOfScreen(
+    state.at === "problem" || state.at === "idle" || state.at === "asking"
+      ? state.at.replace("asking", "idle")
+      : step === "questions"
+        ? `${session.question ? "question" : "next"} ${session.next?.id}`
+        : `${step} ${step === "practice" && (state.at === "thinking" || state.at === "recording" || state.at === "stopping")}`,
+  );
   useEffect(() => {
     if (state.at === "thinking") document.querySelector<HTMLElement>("[data-question]")?.focus();
   }, [state.at]);

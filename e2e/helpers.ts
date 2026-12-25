@@ -77,9 +77,12 @@ export async function newStudent(browser: Browser, link: string, name: string): 
 
 /** From the empty work form to the page before question 1, with the keyboard only. */
 export async function sendWork(page: Page): Promise<void> {
-  await key(page, page.locator("textarea"), "End");
+  // Not End: in an empty box it starts a page scroll that would still run when the work is sent.
+  await key(page, page.locator("textarea"), "Shift");
   await page.keyboard.insertText(HANDWASHING);
   await key(page, button(page, "Send my work"), "Enter");
+  // The button was far down the page. The next step still opens at its heading.
+  await expect(page.getByRole("heading", { name: "Your questions are ready" })).toBeInViewport({ ratio: 1 });
   await key(page, button(page, "Test my microphone"), "Enter");
   await key(page, button(page, "Record a test"), "Enter");
   await page.waitForTimeout(1800);
@@ -90,6 +93,7 @@ export async function sendWork(page: Page): Promise<void> {
 
 export async function record(page: Page, number: number): Promise<void> {
   await key(page, button(page, new RegExp(`^Show question ${number}`)), "Enter");
+  await expect(page.getByText("Time to think", { exact: true })).toBeInViewport({ ratio: 1 });
   await key(page, button(page, "Start answering now"), "Enter");
   await expect(page.getByText("Recording", { exact: true })).toBeVisible();
   await page.waitForTimeout(2500);

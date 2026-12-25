@@ -207,6 +207,9 @@
     /* The cover is what says "Demo", so this takes over while the cover is hidden. */
     body:has([data-question]) .demo-strip {
       display: block;
+      position: sticky;
+      top: 0;
+      z-index: 1;
       margin: -1.5rem -1rem 1.5rem;
       padding: 0.375rem 1rem;
       background: var(--color-book);
