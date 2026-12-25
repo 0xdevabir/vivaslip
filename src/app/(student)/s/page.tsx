@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { LocalTime } from "@/components/local-time";
+import { Notice } from "@/components/notice";
+import { StudentPage } from "@/components/student-page";
+import { currentStudent } from "@/lib/access";
+import { isOpen } from "@/lib/checks";
+import { studentLink } from "@/lib/student-links";
+import { MAX_CHARACTERS, WORDS, noticeFacts } from "@/lib/students";
+import { agreeAction } from "../actions";
+import { PrivateLink, Sheet, StopAndDelete } from "./parts";
+import { WorkForm } from "./work-form";
+
+export const metadata: Metadata = { title: "Your page" };
+
+export default async function StudentHome({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
+  const wrong = (await searchParams).link === "wrong";
+  const student = wrong ? null : await currentStudent();
+  if (!student) {
+    return (
+      <StudentPage title={wrong ? "This link doesn't work" : "Open your private link"}>
+        <Sheet title="What to do">
+          <p>
+            {wrong
+              ? "Check that you copied the whole link. If your teacher has sent you a newer one, use that."
+              : "This device doesn't know you yet. Open the private link you saved, or the one your teacher sent you."}
+          </p>
+          <p>
+            Starting for the first time? <Link href="/c">Enter the code from your teacher</Link>
+          </p>
+        </Sheet>
+      </StudentPage>
+    );
+  }
+
+  const { check, participant, teacherName } = student;
+  const open = isOpen(check);
+  const asked = participant.otherWayRequestedAt !== null && participant.answerMode === "audio" && participant.timeFactor === 1;
+  const link = <PrivateLink link={studentLink(participant)} />;
+
+  const body = () => {
+    switch (participant.status) {
+      case "not_invited":
+        return (
+          <Sheet title="You don't need to do anything">
+            <p>For this check, some students were chosen at random. You were not one of them.</p>
+          </Sheet>
+        );
+      case "stopped":
+        return (
+          <Sheet title="You stopped, and your work is deleted">
+            <p>The text and answers you sent are gone from this server. If you want to take part after all, ask your teacher.</p>
+          </Sheet>
+        );
+      case "invited":
+        if (!open)
+          return (
+            <Sheet title="This check has closed">
+              <p>Nothing new can be sent. Ask {teacherName} if you still want to take part.</p>
+            </Sheet>
+          );
+        if (participant.answerMode === "in_person")
+          return (
+            <Sheet title="You will talk with your teacher">
+              <p>{teacherName} will ask you the questions in person. There is nothing to record or send here.</p>
+            </Sheet>
+          );
+        if (participant.agreedAt === null)
+          return (
+            <>
+              {asked ? (
+                <div className="mb-6">
+                  <Sheet title="Your teacher has been asked">
+                    <p>
+                      {teacherName} can see that you need another way to answer. We didn&apos;t ask why. When they have
+                      chosen something, it appears on this page, so come back with your private link.
+                    </p>
+                    <p>Changed your mind? You can still agree below and record your answers.</p>
+                  </Sheet>
+                  {link}
+                </div>
+              ) : null}
+              <Notice
+                action={agreeAction}
+                facts={noticeFacts(check, participant)}
+                teacher={teacherName}
+                contact={check.contact}
+                labelKind={check.labelKind}
+                askLabel={false}
+                asked={participant.otherWayRequestedAt !== null}
+              />
+            </>
+          );
+        return (
+          <>
+            <WorkForm min={WORDS.min} max={WORDS.max} maxCharacters={MAX_CHARACTERS} />
+            <StopAndDelete label={participant.label} />
+          </>
+        );
+      case "awaiting_approval":
+        return (
+          <>
+            <Sheet title="Your teacher is checking your questions">
+              <p>
+                Your work has arrived. {teacherName} looks at the questions first. Come back to this page with your private
+                link before <LocalTime ms={check.closesAt} time />.
+              </p>
+            </Sheet>
+            {link}
+            <StopAndDelete label={participant.label} />
+          </>
+        );
+      default:
+        return (
+          <>
+            <Sheet title="Your questions are ready">
+              <p>Your work has arrived, and {check.questionCount} questions were made from it.</p>
+            </Sheet>
+            {link}
+            <StopAndDelete label={participant.label} />
+          </>
+        );
+    }
+  };
+
+  return (
+    <StudentPage
+      title={check.title}
+      demo={check.isDemo}
+      lines={[
+        { name: check.labelKind === "id" ? "Student ID" : "Name", value: participant.label },
+        { name: "Teacher", value: teacherName },
+        { name: open ? "Closes" : "Closed", value: <LocalTime ms={check.closesAt} time /> },
+      ]}
+    >
+      {body()}
+    </StudentPage>
+  );
+}

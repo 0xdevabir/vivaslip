@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { rawDb } from "@/db/client";
 import { appSecret, dataDir } from "@/lib/env";
 import { CODE_ALPHABET, newCode, newId } from "@/lib/ids";
-import { useTempData } from "./helpers";
+import { withTempData } from "./helpers";
 
 describe("base", () => {
-  useTempData();
+  withTempData();
 
   it("migrates on first open and turns the safety settings on", () => {
     const db = rawDb();

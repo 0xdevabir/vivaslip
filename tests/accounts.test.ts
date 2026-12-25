@@ -5,12 +5,12 @@ import { findOwnCheck, readCookie, sameOrigin } from "@/lib/access";
 import { SESSION_MS, changePassword, createSession, createTeacher, endSession, logIn, signupInput, teacherFromToken } from "@/lib/accounts";
 import { hashPassword, verifyPassword } from "@/lib/passwords";
 import { limits } from "@/lib/rate-limit";
-import { useTempData } from "./helpers";
+import { withTempData } from "./helpers";
 
 const ada = { name: "Ada", email: "ada@school.example", password: "correct horse battery" };
 
 describe("teacher accounts", () => {
-  useTempData();
+  withTempData();
 
   it("hashes with a new salt each time and never stores the password", async () => {
     const [one, two] = await Promise.all([hashPassword(ada.password), hashPassword(ada.password)]);

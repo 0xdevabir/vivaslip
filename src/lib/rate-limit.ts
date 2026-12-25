@@ -22,6 +22,10 @@ export class WindowLimit {
     return true;
   }
 
+  reset(): void {
+    this.events.clear();
+  }
+
   clear(key: string): void {
     this.events.delete(key);
   }

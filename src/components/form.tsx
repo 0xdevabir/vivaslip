@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useId, useRef, useTransition } from "react";
+import { createContext, useActionState, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import type { FormAction, FormState } from "@/lib/form";
 
 const Context = createContext<{ state: FormState; pending: boolean }>({ state: {}, pending: false });
@@ -138,7 +138,11 @@ export function TextArea({
   ...rest
 }: { name: string; label: string; hint?: React.ReactNode } & Omit<React.ComponentProps<"textarea">, "name" | "id">) {
   const id = useId();
-  const error = useContext(Context).state.fields?.[name];
+  const { state } = useContext(Context);
+  // A message about the text goes away as soon as the text is different.
+  const [checked, setChecked] = useState({ state, value: rest.value });
+  if (checked.state !== state) setChecked({ state, value: rest.value });
+  const error = checked.value === rest.value ? state.fields?.[name] : undefined;
   return (
     <Shell id={id} label={label} hint={hint} error={error}>
       <textarea

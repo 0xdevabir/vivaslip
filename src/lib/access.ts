@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import { answers, checks, participants, questions, type Answer, type Check, type Participant, type Question, type Teacher } from "@/db/schema";
 import { teacherFromToken } from "./accounts";
 import { appUrl, isHttps } from "./env";
+import { studentFromToken, type Student } from "./student-links";
 
 /**
  * Who may see what. Every page, action and route handler goes through here.
@@ -107,4 +108,13 @@ export async function ownCheck(checkId: string): Promise<{ teacher: Teacher; che
 export async function ownParticipant(participantId: string): Promise<{ teacher: Teacher; check: Check; participant: Participant }> {
   const teacher = await requireTeacher();
   return { teacher, ...(findOwnParticipant(teacher.id, participantId) ?? notFound()) };
+}
+
+/** The student's cookie holds the same signed token as the private link. */
+export async function currentStudent(): Promise<Student | null> {
+  return studentFromToken((await cookies()).get(STUDENT_COOKIE)?.value);
+}
+
+export function studentFromRequest(request: Request): Student | null {
+  return studentFromToken(readCookie(request, STUDENT_COOKIE));
 }

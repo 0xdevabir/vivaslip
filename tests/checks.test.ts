@@ -6,7 +6,7 @@ import { createTeacher } from "@/lib/accounts";
 import { DAY, closeCheck, createCheck, isOpen, newCheckInput, openCheck, readTemplates, saveTemplates, updateOpened } from "@/lib/checks";
 import { DEFAULT_RUBRIC, estimateSeconds, minutesAndSeconds } from "@/lib/marking";
 import { DEFAULT_TEMPLATES } from "@/lib/questions";
-import { useTempData } from "./helpers";
+import { withTempData } from "./helpers";
 
 const NOW = 1_800_000_000_000;
 const values = {
@@ -53,7 +53,7 @@ describe("check settings", () => {
 });
 
 describe("opening and closing", () => {
-  useTempData();
+  withTempData();
   const both = { permission: true, age: true };
   const fresh = (id: string) => getDb().select().from(checks).where(eq(checks.id, id)).get() as Check;
   const setup = async (): Promise<{ teacher: Teacher; check: Check }> => {
