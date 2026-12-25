@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { audioFiles, finish, newStudent, newTeacher, openCheck, record, sql } from "./helpers";
+import { audioFiles, finish, newStudent, newTeacher, openCheck, record, sendWork, sql } from "./helpers";
 
 test("from a new check to deleted recordings", async ({ browser }) => {
   const before = audioFiles().length;
@@ -8,6 +8,7 @@ test("from a new check to deleted recordings", async ({ browser }) => {
   const checkUrl = teacher.url();
 
   await record(student, 1);
+  await expect(student.getByText(/demo/i)).toHaveCount(0);
   await finish(student);
   await record(student, 2);
   await finish(student);
@@ -70,6 +71,36 @@ test("from a new check to deleted recordings", async ({ browser }) => {
   expect((await teacher.request.get(audioUrl)).status()).toBe(404);
   await student.reload();
   await expect(student.getByText("You explained the lime well.")).toHaveCount(0);
+});
+
+test("a demo student sees the word Demo with every question on a phone", async ({ browser }) => {
+  const teacher = await newTeacher(browser);
+  await teacher.addInitScript(() => {
+    navigator.clipboard.writeText = async (text) => void (document.title = text);
+  });
+  await teacher.getByRole("button", { name: "Load a demo class" }).click();
+  await teacher.getByRole("link", { name: "Noor (demo)" }).click();
+  await teacher.waitForURL("**/students/*");
+  await teacher.reload();
+  await teacher.getByRole("button", { name: "Copy the private link" }).click();
+  await expect(teacher).toHaveTitle(/\/s\//);
+
+  const student = await (await browser.newContext({ viewport: { width: 375, height: 780 } })).newPage();
+  student.on("dialog", (dialog) => dialog.accept());
+  await student.goto(await teacher.title());
+  await student.getByLabel(/I have read/).check();
+  await student.getByRole("button", { name: "Continue", exact: true }).click();
+  await sendWork(student);
+  await expect(student.getByRole("heading", { name: /^Demo: / })).toBeVisible();
+  // The heading is hidden while a question is shown, and a strip above the question takes over.
+  const demo = student.locator("#main").getByText(/^Demo: /);
+  await expect(demo).toBeHidden();
+  await student.getByRole("button", { name: /^Show question 1/ }).click();
+  await expect(student.getByText("Time to think")).toBeVisible();
+  await expect(demo).toBeVisible();
+  await student.getByRole("button", { name: "Start answering now" }).click();
+  await expect(student.getByText("Recording", { exact: true })).toBeVisible();
+  await expect(demo).toBeVisible();
 });
 
 test("an answer given without a network arrives after a reload", async ({ browser }) => {

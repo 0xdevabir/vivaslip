@@ -196,10 +196,25 @@
   body:has([data-question]) :is(.around, .cover-line) {
     display: none;
   }
+  .demo-strip {
+    display: none;
+  }
   /* On a phone, that leaves room for the sentence and the question together. */
   @media (width < 40rem) {
     body:has([data-question]) .cover {
       display: none;
+    }
+    /* The cover is what says "Demo", so this takes over while the cover is hidden. */
+    body:has([data-question]) .demo-strip {
+      display: block;
+      margin: -1.5rem -1rem 1.5rem;
+      padding: 0.375rem 1rem;
+      background: var(--color-book);
+      color: white;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 

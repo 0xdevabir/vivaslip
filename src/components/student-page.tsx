@@ -26,6 +26,7 @@ export function StudentPage({ title, demo, lines, children }: { title: string; d
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+        {demo ? <p className="demo-strip">Demo: {title}</p> : null}
         {children}
       </main>
     </>

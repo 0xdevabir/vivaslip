@@ -70,6 +70,13 @@ export async function newStudent(browser: Browser, link: string, name: string): 
   await key(page, page.getByLabel(/I have read/), "Space");
   await key(page, button(page, "Continue"), "Enter");
   await page.waitForURL("**/s");
+  await sendWork(page);
+  await expect(page.getByRole("heading", { name: "Question 1 of 2" })).toBeVisible();
+  return page;
+}
+
+/** From the empty work form to the page before question 1, with the keyboard only. */
+export async function sendWork(page: Page): Promise<void> {
   await key(page, page.locator("textarea"), "End");
   await page.keyboard.insertText(HANDWASHING);
   await key(page, button(page, "Send my work"), "Enter");
@@ -79,8 +86,6 @@ export async function newStudent(browser: Browser, link: string, name: string): 
   await key(page, button(page, "Stop"), "Enter");
   await key(page, button(page, "Yes, go on"), "Enter");
   await key(page, button(page, "Skip the practice"), "Enter");
-  await expect(page.getByRole("heading", { name: "Question 1 of 2" })).toBeVisible();
-  return page;
 }
 
 export async function record(page: Page, number: number): Promise<void> {
