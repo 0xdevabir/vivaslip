@@ -8,8 +8,10 @@ import { ownCheck } from "@/lib/access";
 import { settle } from "@/lib/answers";
 import { DAY, checkState, hasPreview } from "@/lib/checks";
 import { appUrl } from "@/lib/env";
-import { reviewCounts, reviewQueue } from "@/lib/review";
+import { markedStudents, reviewCounts, reviewQueue } from "@/lib/review";
+import { listStudents } from "@/lib/students";
 import { closeCheckAction, openCheckAction } from "../actions";
+import { StudentList } from "./student-list";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   return { title: (await ownCheck((await params).id)).check.title };
@@ -110,6 +112,7 @@ export default async function CheckPage({ params }: { params: Promise<{ id: stri
             )}
           </section>
         ) : null}
+        <StudentList check={check} students={listStudents(check.id)} marked={markedStudents(check.id)} />
       </main>
     </>
   );

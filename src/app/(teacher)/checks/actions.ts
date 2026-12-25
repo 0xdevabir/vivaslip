@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ownCheck, requireTeacher } from "@/lib/access";
+import { approve } from "@/lib/changes";
 import {
   closeCheck,
   createCheck,
@@ -89,6 +90,13 @@ export async function openCheckAction(checkId: string, _previous: FormState, dat
 export async function closeCheckAction(checkId: string): Promise<FormState> {
   const { check } = await ownCheck(checkId);
   closeCheck(check);
+  revalidatePath(`/checks/${check.id}`, "layout");
+  return {};
+}
+
+export async function approveAllAction(checkId: string): Promise<FormState> {
+  const { check } = await ownCheck(checkId);
+  approve(check);
   revalidatePath(`/checks/${check.id}`, "layout");
   return {};
 }

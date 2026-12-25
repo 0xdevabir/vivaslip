@@ -66,6 +66,16 @@ export function reviewCounts(checkId: string): { finished: number; marked: numbe
   return row ?? { finished: 0, marked: 0 };
 }
 
+export function markedStudents(checkId: string): Set<string> {
+  const rows = getDb()
+    .select({ id: participants.id })
+    .from(reviews)
+    .innerJoin(participants, eq(participants.id, reviews.participantId))
+    .where(and(eq(participants.checkId, checkId), isNotNull(reviews.reviewedAt)))
+    .all();
+  return new Set(rows.map((row) => row.id));
+}
+
 export function reviewPayload(teacherId: string, participantId: string, now = Date.now()): ReviewPayload | null {
   const own = findOwnParticipant(teacherId, participantId);
   if (!own || (own.participant.status !== "submitted" && own.participant.answerMode !== "in_person") || own.participant.status === "stopped") return null;
